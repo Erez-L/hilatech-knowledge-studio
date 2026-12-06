@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ThemeProvider } from "next-themes";
+import { getConfig } from "@hks/shared";
 import { directionOf, routing } from "@/i18n/routing";
 import { heebo, jakarta, plexMono } from "../fonts";
 import "../globals.css";
@@ -19,9 +20,23 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
+  // Named here because an `openGraph` object replaces the image that the file in `app/` would add.
+  const shareImage = { url: "/opengraph-image.png", width: 1200, height: 630, alt: t("title") };
   return {
+    // The public address comes from the running server's configuration. Link previews need
+    // absolute image addresses, and without this they would point at localhost.
+    metadataBase: new URL(getConfig().APP_BASE_URL),
     title: { default: t("title"), template: `%s | ${t("siteName")}` },
     description: t("description"),
+    openGraph: {
+      type: "website",
+      siteName: t("siteName"),
+      title: t("title"),
+      description: t("description"),
+      locale: locale === "he" ? "he_IL" : "en_US",
+      images: [shareImage],
+    },
+    twitter: { card: "summary_large_image", title: t("title"), description: t("description"), images: [shareImage] },
   };
 }
 

@@ -6,6 +6,7 @@ import { HeroSection } from "@/components/marketing/hero-section";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { MarketingHeader } from "@/components/marketing/marketing-header";
+import { PromoVideo } from "@/components/marketing/promo-video";
 import { ProductPreview } from "@/components/marketing/product-preview";
 import { TrustSection } from "@/components/marketing/trust-section";
 import { UseCases } from "@/components/marketing/use-cases";
@@ -26,6 +27,7 @@ export default function LandingPage({ params }: { params: Promise<{ locale: stri
       <MarketingHeader />
       <main id="main">
         <HeroSection />
+        <PromoVideo />
         <ProductPreview />
         <HowItWorks />
         <UseCases />
