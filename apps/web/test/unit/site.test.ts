@@ -24,7 +24,7 @@ describe("robots.txt and sitemap.xml", () => {
     expect(robots.sitemap).toBe("https://knowledge.example.test/sitemap.xml");
     const rule = (robots.rules as { allow: string; disallow: string[] }[])[0]!;
     expect(rule.allow).toBe("/");
-    for (const path of ["/api/", "/en/app", "/he/app", "/he/sign-up", "/en/verify-email", "/he/reset-password"]) expect(rule.disallow).toContain(path);
+    for (const path of ["/api/", "/en/app", "/he/app", "/he/sign-up", "/en/verify-email", "/he/reset-password", "/he/invite"]) expect(rule.disallow).toContain(path);
     // Nothing the sitemap lists is disallowed.
     const listed = buildSitemap("https://knowledge.example.test", locales).map((entry) => new URL(entry.url).pathname);
     for (const path of listed) expect(rule.disallow.some((blocked) => path === blocked || path.startsWith(`${blocked}/`))).toBe(false);

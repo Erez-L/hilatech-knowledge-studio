@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { ApiError, createApi, storeProjectId, type Api, type ConversationView, type Me, type ProjectView, type Scope } from "@/lib/api";
+import { ApiError, createApi, storeOrganizationId, storeProjectId, type Api, type ConversationView, type Me, type ProjectView, type Scope } from "@/lib/api";
 
 type AppState = {
   /** "app": signed-in application. "demo": public, read-only demo tenant. */
@@ -20,6 +20,8 @@ type AppState = {
   refreshProjects: () => Promise<void>;
   /** Makes a project the active one and reloads the application in it. */
   switchProject: (id: string) => void;
+  /** Makes another of the person's organizations the active one and reloads the application in it. */
+  switchOrganization: (id: string) => void;
   /** Sends the browser to sign-in when the server says the session has ended. */
   handleAuthError: (error: unknown) => boolean;
 };
@@ -89,6 +91,15 @@ export function AppProvider({ children, scope = "app" }: { children: ReactNode; 
     [homePath],
   );
 
+  const switchOrganization = useCallback(
+    (id: string) => {
+      storeOrganizationId(id);
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`${window.location.pathname.split("/").slice(0, 2).join("/")}${homePath}`);
+    },
+    [homePath],
+  );
+
   const removeConversation = useCallback(
     async (id: string) => {
       await api.deleteConversation(id);
@@ -115,9 +126,9 @@ export function AppProvider({ children, scope = "app" }: { children: ReactNode; 
   const value = useMemo(
     () => ({
       scope, api, homePath: homePath as "/app" | "/demo", me, conversations, refreshConversations, removeConversation,
-      projects, refreshProjects, switchProject, handleAuthError,
+      projects, refreshProjects, switchProject, switchOrganization, handleAuthError,
     }),
-    [scope, api, homePath, me, conversations, refreshConversations, removeConversation, projects, refreshProjects, switchProject, handleAuthError],
+    [scope, api, homePath, me, conversations, refreshConversations, removeConversation, projects, refreshProjects, switchProject, switchOrganization, handleAuthError],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

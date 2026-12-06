@@ -227,6 +227,26 @@
     "demo": "Open the demo workspace"
   },
   "auth": {
+    "invite": {
+      "title": "You have been invited",
+      "body": "You were invited to join {organization} on HilaTech Knowledge Studio as {role}.",
+      "role": {
+        "admin": "an administrator",
+        "member": "a member"
+      },
+      "loading": "Loading the invitation…",
+      "join": "Join {organization}",
+      "joining": "Joining…",
+      "createAndJoin": "Create account and join",
+      "emailHint": "The account is created for the address the invitation was sent to.",
+      "hasAccount": "{email} already has an account. Sign in to it to join.",
+      "signInToJoin": "Sign in and join",
+      "otherAccount": "You are signed in to a different account. The invitation was sent to {email}. Sign out of the current account to continue.",
+      "signOut": "Sign out of the current account",
+      "signInFirst": "To join, sign in to the account of the invited address.",
+      "invalidTitle": "This invitation is no longer valid",
+      "invalidBody": "The link is wrong, was already used, was revoked or has expired. Ask the person who invited you to send a new one."
+    },
     "signInTitle": "Sign in",
     "signInBody": "Open your knowledge workspace.",
     "signUpTitle": "Create your account",
@@ -292,6 +312,8 @@
   },
   "app": {
     "nav": {
+      "team": "Team",
+      "organization": "Organization",
       "workspace": "Ask",
       "library": "Library",
       "label": "Application",
@@ -475,6 +497,43 @@
       "usage": "{limit} questions per demo session",
       "emptyTitle": "Ask the Northstar documents",
       "emptyBody": "Northstar Business Services is a fictional company. Ask about its twelve sample documents, in English or Hebrew, and every answer shows the passages it is based on."
+    },
+    "team": {
+      "title": "Team",
+      "body": "The people who can reach the documents and projects of {organization}.",
+      "inviteTitle": "Invite a team member",
+      "inviteBody": "A link to join is sent to the email address. It is valid for 7 days and works once.",
+      "email": "Email",
+      "role": "Role",
+      "send": "Send invitation",
+      "roleHint": "A member uploads documents and asks questions. An administrator can also invite and remove people, manage projects and delete any document.",
+      "invited": "The invitation was sent to {email}.",
+      "pendingTitle": "Invitations waiting for an answer",
+      "expires": "Valid until {date}",
+      "expired": "Expired",
+      "resend": "Send again",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke the invitation of {email}",
+      "membersTitle": "Members",
+      "you": "(you)",
+      "roleOf": "Role of {name}",
+      "removeLabel": "Remove {name} from the team",
+      "removeTitle": "Remove from the team?",
+      "removeBody": "{name} loses access to the organization's documents and conversations at once. You can invite them again later.",
+      "remove": "Remove",
+      "removing": "Removing…",
+      "cancel": "Cancel",
+      "errors": {
+        "load": "The team list could not be loaded. Refresh the page.",
+        "validation": "Enter a valid email address.",
+        "forbidden": "Your role does not allow this action.",
+        "conflict_invite": "This person is already a member.",
+        "conflict_member": "An organization must keep at least one owner.",
+        "rate_limited": "Too many invitations were sent. Try again later.",
+        "not_configured": "Email delivery is not set up, so the invitation was not sent.",
+        "not_found": "This item no longer exists. Refresh the page.",
+        "internal": "Something went wrong. Try again."
+      }
     },
     "projects": {
       "label": "Project",
@@ -668,7 +727,8 @@
           "Status. A document moves through Waiting and Processing to Ready. Only Ready documents are used in answers. A Failed document shows the reason and can be retried.",
           "Ask. Works like the demo, over your own documents, and keeps your conversations in the side panel.",
           "Deleting a document removes it and its indexed text. Earlier answers keep their wording, and their citations to it are marked as removed.",
-          "Roles. Owners and admins manage documents and members; members ask questions."
+          "Roles. Owners and admins manage documents and members; members ask questions.",
+          "Team. Owners and administrators invite people by email address on the Team screen. The invited person gets a link that is valid for 7 days, and joins only after accepting it."
         ]
       },
       "privacy": {

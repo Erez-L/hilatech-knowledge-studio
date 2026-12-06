@@ -22,9 +22,9 @@ export const PROJECT_HEADER = "x-hks-project";
 /**
  * Authenticates the request and resolves its tenant.
  *
- * Organization and workspace ids are never read from the URL, query or body.
- * A caller may name one of THEIR OWN organizations in a header to switch
- * between them; anything else is ignored in favour of their first membership.
+ * Organization and workspace ids are never trusted from the request. A caller
+ * may name one of THEIR OWN organizations (in a header, or in the query of a
+ * GET) to switch between them; anything else is ignored in favour of their first membership.
  * The same goes for the project: a header may name a project of the ACTIVE
  * organization, looked up inside that organization; anything else falls back
  * to the organization's default project.
@@ -35,14 +35,15 @@ export async function requireContext(request: Request): Promise<RequestContext> 
   if (!session) throw new AppError("unauthenticated", "Sign in to continue");
 
   const memberships = await listMemberships(db, session.user.id);
-  const requested = request.headers.get(ORGANIZATION_HEADER);
+  // Images and downloads are loaded by the browser itself and cannot carry a header, so a GET
+  // may name the organization (and the project, below) in the query instead.
+  const query = request.method === "GET" ? new URL(request.url).searchParams : null;
+  const requested = request.headers.get(ORGANIZATION_HEADER) ?? query?.get("organization");
   const active = memberships.find((m) => m.organizationId === requested) ?? memberships[0];
   if (!active) throw new AppError("forbidden", "Your account does not belong to an organization");
 
   let project = { id: active.workspaceId, name: active.workspaceName };
-  // Images and downloads are loaded by the browser itself and cannot carry the header.
-  const requestedProject =
-    request.headers.get(PROJECT_HEADER) ?? (request.method === "GET" ? new URL(request.url).searchParams.get("project") : null);
+  const requestedProject = request.headers.get(PROJECT_HEADER) ?? query?.get("project") ?? null;
   if (isUuid(requestedProject) && requestedProject !== project.id) {
     const found = await withTenant(db, active.organizationId, (tx) => getProject(tx, active.organizationId, requestedProject));
     if (found) project = { id: found.id, name: found.name };

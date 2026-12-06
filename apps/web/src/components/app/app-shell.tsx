@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, ExternalLink, LibraryBig, LogOut, Menu, MessageSquareText, MessagesSquare, Plus, Trash2 } from "lucide-react";
+import { CircleHelp, ExternalLink, LibraryBig, LogOut, Menu, MessageSquareText, MessagesSquare, Plus, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
@@ -21,7 +21,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const active = useSearchParams().get("c");
-  const { me, conversations, removeConversation } = useApp();
+  const { me, conversations, removeConversation, switchOrganization } = useApp();
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -48,7 +48,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     router.refresh();
   };
 
-  const navItem = (href: "/app" | "/app/library", label: string, Icon: typeof LibraryBig, current: boolean) => (
+  const navItem = (href: "/app" | "/app/library" | "/app/team", label: string, Icon: typeof LibraryBig, current: boolean) => (
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
@@ -77,6 +77,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <div className="flex flex-col gap-1 px-4 pb-3">
           {navItem("/app", t("workspace"), MessagesSquare, onAsk)}
           {navItem("/app/library", t("library"), LibraryBig, pathname.startsWith("/app/library"))}
+          {navItem("/app/team", t("team"), Users, pathname.startsWith("/app/team"))}
           {/* In a new tab: the guide is a public page, and the open conversation stays as it is. */}
           <Link
             href="/help"
@@ -154,9 +155,28 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <div className="px-2 pb-2">
           {me ? (
             <>
-              <p dir="auto" className="truncate-start text-small font-semibold">
-                {me.organization.name}
-              </p>
+              {me.organizations && me.organizations.length > 1 ? (
+                // A person who belongs to several organizations chooses which one they are working in.
+                <label className="flex flex-col gap-1">
+                  <span className="text-label font-semibold text-tertiary">{t("organization")}</span>
+                  <select
+                    dir="auto"
+                    value={me.organization.id}
+                    onChange={(event) => switchOrganization(event.target.value)}
+                    className="min-h-10 w-full rounded-control border border-border bg-surface px-2 text-small font-semibold text-foreground"
+                  >
+                    {me.organizations.map((organization) => (
+                      <option key={organization.id} value={organization.id}>
+                        {organization.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p dir="auto" className="truncate-start text-small font-semibold">
+                  {me.organization.name}
+                </p>
+              )}
               <p className="ltr-run truncate-start text-start text-label text-tertiary rtl:text-end">{me.user.email}</p>
               <p className="mt-0.5 text-label text-tertiary">{t(`role.${me.role}`)}</p>
             </>

@@ -7,7 +7,7 @@ export type MailMessage = {
   subject: string;
   text: string;
   /** What the message is for; safe to log. */
-  kind: "verify_email" | "reset_password" | "lead_notification";
+  kind: "verify_email" | "reset_password" | "invitation" | "lead_notification";
   /** Where a reply should go, when that is not the sender address. */
   replyTo?: string;
 };

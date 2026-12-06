@@ -28,3 +28,20 @@ export async function sendAuthMail(mailer: Mailer | null, kind: AuthMailKind, to
   }
   await mailer.send({ to: to.email, kind, subject: subjects[kind][to.locale], text: bodies[kind][to.locale](url) });
 }
+
+const roleNames = { admin: { en: "an administrator", he: "מנהל/ת" }, member: { en: "a member", he: "חבר/ת צוות" } } as const;
+
+/** Tells a person they were invited to an organization, in the language the inviter was using. */
+export async function sendInvitationMail(
+  mailer: Mailer,
+  to: { email: string; locale: "en" | "he" },
+  invitation: { organizationName: string; inviterName: string; role: "admin" | "member"; url: string; validDays: number },
+) {
+  const { organizationName, inviterName, role, url, validDays } = invitation;
+  const subject = to.locale === "he" ? `הזמנה להצטרף אל ${organizationName} ב-HilaTech Knowledge Studio` : `Invitation to join ${organizationName} on HilaTech Knowledge Studio`;
+  const text =
+    to.locale === "he"
+      ? `${inviterName} הזמין/ה אותך להצטרף אל "${organizationName}" ב-HilaTech Knowledge Studio בתור ${roleNames[role].he}.\n\nלהצטרפות, פתחו את הקישור הבא:\n\n${url}\n\nהקישור תקף ל-${validDays} ימים ופועל פעם אחת. אם לא ציפיתם להזמנה הזאת, אפשר להתעלם מההודעה.`
+      : `${inviterName} invited you to join "${organizationName}" on HilaTech Knowledge Studio as ${roleNames[role].en}.\n\nTo join, open this link:\n\n${url}\n\nThe link is valid for ${validDays} days and works once. If you were not expecting this invitation, ignore this message.`;
+  await mailer.send({ to: to.email, kind: "invitation", subject, text });
+}
