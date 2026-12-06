@@ -57,11 +57,11 @@
     "steps": {
       "add": {
         "title": "Add your documents",
-        "body": "Upload PDFs, Word files and text files. Each one is read and indexed, and the library shows when it is ready to answer questions."
+        "body": "Upload PDFs, Word files and text files, including scanned documents read with OCR, and organise them into projects. Each one is read and indexed, and the library shows when it is ready to answer questions."
       },
       "ask": {
         "title": "Ask meaningful questions",
-        "body": "Ask the way you would ask a colleague, in Hebrew or in English. Follow up in the same conversation: the last few questions are taken into account."
+        "body": "Ask the way you would ask a colleague, in Hebrew or in English. Follow up in the same conversation: the last few questions are taken into account. You can also get a summary of any document."
       },
       "verify": {
         "title": "Verify every answer",
