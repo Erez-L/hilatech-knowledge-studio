@@ -139,6 +139,8 @@ export type SummaryView = {
     points: { text: string; highlights: { chunkId: string; start: number; end: number }[] }[];
     rejectedQuotes: number;
     rejectedPoints: number;
+    /** Absent on summaries saved before the second reading existed. */
+    checked?: boolean;
   };
 };
 

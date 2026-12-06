@@ -4,6 +4,16 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+### Changed
+
+- Document summaries choose sentences by number instead of quoting. The document is sent with numbered sentences, each point names the sentences it rests on, and the highlight is taken from the document itself, so a point is no longer lost because the model changed a character while quoting.
+- A second model call checks every point against its own sentences, and the overview against the points. Unconfirmed points are dropped, an unconfirmed overview is replaced by the first confirmed points, and when the check cannot be read nothing is saved. A summary now costs two model calls; both count against the daily AI budget.
+- The summary screen says whether a summary went through the check. Summaries saved earlier keep the "not checked" notice until they are created again.
+
+## 0.8.0
+
+Image built from `milestone-2-rag-foundation`; not deployed yet.
+
 ### Added
 
 - Link previews: an Open Graph and Twitter card with a share image, so a link to the site shows a title, a description and a picture in WhatsApp, LinkedIn and similar apps.

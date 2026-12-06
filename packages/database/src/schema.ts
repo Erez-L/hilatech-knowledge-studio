@@ -303,6 +303,8 @@ export type StoredSummary = {
   points: { text: string; highlights: { chunkId: string; start: number; end: number }[] }[];
   rejectedQuotes: number;
   rejectedPoints: number;
+  /** True when a second reading confirmed every kept point and the overview. Absent on summaries saved before that check existed. */
+  checked?: boolean;
 };
 
 export const documentSummaries = pgTable("document_summaries", {

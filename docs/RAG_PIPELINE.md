@@ -348,3 +348,16 @@ All metrics are reported separately for Hebrew and English, and separately for t
 ## 13. Configuration summary
 
 `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_EVIDENCE_MIN_SIMILARITY`, `RAG_MAX_CONTEXT_CHUNKS`, `RAG_MAX_CONTEXT_CHARS`, `RAG_HISTORY_TURNS`, `RAG_MAX_QUESTION_CHARS`, `RAG_HYBRID_ENABLED`, `CHUNK_TARGET_CHARS`, `CHUNK_MAX_CHARS`, `CHUNK_OVERLAP_CHARS`, `CHUNK_MIN_CHARS`, `EMBEDDINGS_BATCH_SIZE`, `PDF_MIN_CHARS_PER_PAGE`, `UPLOAD_MAX_PAGES`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_EFFORT`. The full reference with defaults is in `DEPLOYMENT.md` section 4.
+
+## 14. Document summaries
+
+"Mark and summarize" is separate from question answering and reads the whole document, not a retrieved selection (`packages/ai/src/rag/summary.ts`, `packages/core/src/summarize.ts`).
+
+1. The document's passages are split into sentences, numbered once across the document. Text that a passage repeats from the end of the previous one (chunk overlap) is not numbered twice.
+2. First model call: the model receives the numbered sentences and returns JSON, an overview and points, where each point lists the numbers of the sentences it rests on (at most six). The model never copies text, so a highlight is always the document's own characters. A number that is not in the document is dropped; a point left with no valid number is dropped.
+3. Second model call: each remaining point is shown next to its own sentences only, and the model answers per point whether the sentences support it, and whether the overview says only what the points say.
+4. A point that is not confirmed is dropped. An overview that is not confirmed is replaced by the text of the first confirmed points. If the second reply cannot be read, or no point is confirmed, nothing is saved and the request fails (`provider_error`).
+
+Both calls are reserved against the organization's daily AI budget before the first one and recorded as summary usage, not as a question. A saved summary carries `checked: true`; summaries saved before the second call existed do not, and the interface says so.
+
+The second call is the same model reading a narrower input. It reduces unsupported points; it does not prove a summary correct, and the interface tells the reader to check the text. Summary quality on real Hebrew and English documents is **unverified** until measured with the live provider.
