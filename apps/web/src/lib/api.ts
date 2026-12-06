@@ -39,14 +39,47 @@ export function storeProjectId(id: string) {
     /* storage unavailable: the default project is used */
   }
 }
+/**
+ * The organization the browser is working in, for a person who belongs to more than one. Kept
+ * like the project; the server uses it only when the caller is a member of that organization.
+ */
+const ORGANIZATION_KEY = "hks-organization";
+const ORGANIZATION_HEADER = "x-hks-organization";
+export function storedOrganizationId(): string | null {
+  try {
+    return window.localStorage.getItem(ORGANIZATION_KEY);
+  } catch {
+    return null;
+  }
+}
+/** Projects belong to one organization, so choosing an organization forgets the chosen project. */
+export function storeOrganizationId(id: string) {
+  try {
+    window.localStorage.setItem(ORGANIZATION_KEY, id);
+    window.localStorage.removeItem(PROJECT_KEY);
+  } catch {
+    /* storage unavailable: the first organization is used */
+  }
+}
 const projectHeaders = (extra: Record<string, string> = {}): Record<string, string> => {
-  const id = typeof window === "undefined" ? null : storedProjectId();
-  return id ? { ...extra, [PROJECT_HEADER]: id } : extra;
+  if (typeof window === "undefined") return extra;
+  const headers = { ...extra };
+  const organization = storedOrganizationId();
+  const project = storedProjectId();
+  if (organization) headers[ORGANIZATION_HEADER] = organization;
+  if (project) headers[PROJECT_HEADER] = project;
+  return headers;
 };
 /** For URLs the browser loads by itself (images, downloads), where no header can be sent. */
 const withProject = (url: string) => {
-  const id = typeof window === "undefined" ? null : storedProjectId();
-  return id ? `${url}${url.includes("?") ? "&" : "?"}project=${encodeURIComponent(id)}` : url;
+  if (typeof window === "undefined") return url;
+  const query = new URLSearchParams();
+  const organization = storedOrganizationId();
+  const project = storedProjectId();
+  if (organization) query.set("organization", organization);
+  if (project) query.set("project", project);
+  const text = query.toString();
+  return text ? `${url}${url.includes("?") ? "&" : "?"}${text}` : url;
 };
 
 const get = <T>(url: string, signal?: AbortSignal) => fetch(url, { signal, cache: "no-store", headers: projectHeaders() }).then((r) => parse<T>(r));
@@ -57,6 +90,10 @@ const send = <T>(url: string, method: string, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   }).then((r) => parse<T>(r));
 
+export type Role = "owner" | "admin" | "member";
+export type MemberView = { userId: string; email: string; name: string | null; role: Role; joinedAt: string };
+export type InvitationView = { id: string; email: string; role: "admin" | "member"; createdAt: string; expiresAt: string; expired: boolean };
+
 export type ProjectView = { id: string; name: string; documentCount: number; isDefault: boolean };
 
 export type Me = {
@@ -64,6 +101,8 @@ export type Me = {
   organization: { id: string; name: string; kind: "standard" | "demo" };
   project: { id: string; name: string };
   role: "owner" | "admin" | "member";
+  /** Every organization the person belongs to. Absent in the demo. */
+  organizations?: { id: string; name: string; role: Role }[];
   capabilities: { upload: boolean; deleteAnyDocument: boolean; manageMembers: boolean; manageProjects: boolean };
   pipeline: { mode: "live" | "sample" | "unconfigured"; answering: boolean; indexing: boolean };
   limits: { uploadMaxBytes: number; scannedPdfPages: number; questionsPerDay: number; questionMaxChars: number };
@@ -143,6 +182,13 @@ export function createApi(scope: Scope) {
   createProject: (name: string) => send<{ project: ProjectView }>(`${base}/projects`, "POST", { name }).then((r) => r.project),
   renameProject: (id: string, name: string) => send<{ project: { id: string; name: string } }>(`${base}/projects/${id}`, "PATCH", { name }),
   deleteProject: (id: string) => send<{ deleted: true }>(`${base}/projects/${id}`, "DELETE"),
+  members: (signal?: AbortSignal) => get<{ members: MemberView[] }>(`${base}/members`, signal).then((r) => r.members),
+  changeMemberRole: (userId: string, role: Role) => send<{ updated: true }>(`${base}/members/${userId}`, "PATCH", { role }),
+  removeMember: (userId: string) => send<{ removed: true }>(`${base}/members/${userId}`, "DELETE"),
+  invitations: (signal?: AbortSignal) => get<{ invitations: InvitationView[] }>(`${base}/invitations`, signal).then((r) => r.invitations),
+  invite: (email: string, role: "admin" | "member", locale: "he" | "en") =>
+    send<{ invitation: InvitationView }>(`${base}/invitations`, "POST", { email, role, locale }).then((r) => r.invitation),
+  revokeInvitation: (id: string) => send<{ revoked: true }>(`${base}/invitations/${id}`, "DELETE"),
   moveDocument: (id: string, projectId: string) => send<{ moved: true }>(`${base}/documents/${id}/move`, "POST", { projectId }),
   deleteDocument: (id: string) => send<{ deleted: true }>(`${base}/documents/${id}`, "DELETE"),
   retryDocument: (id: string) => send<{ queued: true }>(`${base}/documents/${id}/retry`, "POST", {}),

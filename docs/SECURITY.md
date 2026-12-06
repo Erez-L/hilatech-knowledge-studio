@@ -79,6 +79,17 @@ Trust boundaries: browser ↔ web application; web application ↔ PostgreSQL, R
 
 - Requests for a resource in another organization return `404` with the generic `not_found` code, and write an `access.denied` audit event.
 
+### 4.2a Invitations
+
+People join an organization only by accepting an invitation; there is no endpoint that adds a member directly.
+
+- Owners and administrators invite an address with the role `admin` or `member`. The link carries a random 256-bit token; only its SHA-256 is stored. It is valid for 7 days, works once, and inviting the same address again revokes the earlier link.
+- The invitation is sent whether or not the address has an account, so inviting cannot be used to find out who is registered.
+- An address that already has an account joins only while signed in to that account. The link alone, or a new password sent with it, does not give access to an existing account.
+- An address without an account creates one from the link, for the invited address only. This works while public sign-up is closed, because receiving the link proves the address. The new account gets no organization of its own.
+- Looking up and accepting are POST requests made when the person presses a button, so mail scanners that open links do not use up the token. Both are rate-limited per client address; sending is rate-limited per organization and per address.
+- Creating, revoking and accepting are written to the audit trail.
+
 ### 4.3 Tenant isolation
 
 Enforced at four levels; each is designed to hold if the one above it fails.

@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -9,6 +10,18 @@ import { getServices } from "./services";
 
 /** Header our own route handler sets from the trusted proxy chain; client-sent values are discarded. */
 export const CLIENT_IP_HEADER = "x-hks-client-ip";
+
+type Auth = ReturnType<typeof build>;
+// One instance for the whole process: route bundles each load this module, and the hook below
+// must read the same store that the caller wrote to.
+const holder = globalThis as unknown as { __hksAuth?: Auth; __hksInvitedSignUp?: AsyncLocalStorage<true> };
+const invitedSignUp = (holder.__hksInvitedSignUp ??= new AsyncLocalStorage<true>());
+
+/**
+ * Runs `work` so that an account created inside it gets no organization of its own. Used when a
+ * person registers through an invitation: they join the organization that invited them.
+ */
+export const withoutOwnOrganization = <T>(work: () => Promise<T>): Promise<T> => invitedSignUp.run(true, work);
 
 function build() {
   const { config, db, limiter, mailer } = getServices();
@@ -87,8 +100,10 @@ function build() {
             const locale = (user as { locale?: unknown }).locale === "he" ? "he" : "en";
             return { data: { ...user, email: user.email.trim().toLowerCase(), locale } };
           },
-          // Every new account gets its own organization and default workspace.
+          // Every new account gets its own organization and default workspace, except one
+          // created through an invitation (see withoutOwnOrganization).
           after: async (user) => {
+            if (invitedSignUp.getStore()) return;
             const name = (user.name?.trim() || user.email.split("@")[0] || "Workspace").slice(0, 100);
             await createOrganizationWithOwner(db, {
               name,
@@ -111,9 +126,6 @@ function build() {
     plugins: [nextCookies()],
   });
 }
-
-type Auth = ReturnType<typeof build>;
-const holder = globalThis as unknown as { __hksAuth?: Auth };
 
 export function getAuth(): Auth {
   holder.__hksAuth ??= build();

@@ -121,6 +121,21 @@ export async function register(name = "user", locale: "en" | "he" = "en") {
   return { client, email, me, userId: me.user.id as string, organizationId: me.organization.id as string };
 }
 
+/** The one-time token inside the newest invitation link that was mailed to an address. */
+export async function invitationToken(email: string): Promise<string> {
+  const token = new URL(await lastLink(email, "invitation")).searchParams.get("token");
+  if (!token) throw new Error(`the invitation link for ${email} has no token`);
+  return token;
+}
+
+/** Invites a registered, signed-in person to the inviter's organization and has them accept. */
+export async function joinByInvitation(inviter: Client, guest: { client: Client; email: string }, role: "admin" | "member" = "member") {
+  const invited = await inviter.post("/api/v1/invitations", { email: guest.email, role, locale: "en" });
+  if (invited.status !== 201) throw new Error(`invitation failed: ${invited.status} ${await invited.text()}`);
+  const accepted = await guest.client.post("/api/v1/invitations/accept", { token: await invitationToken(guest.email) });
+  if (accepted.status !== 201) throw new Error(`accepting failed: ${accepted.status} ${await accepted.text()}`);
+}
+
 export async function waitForDocument(client: Client, id: string, timeoutMs = 25_000) {
   const started = Date.now();
   for (;;) {

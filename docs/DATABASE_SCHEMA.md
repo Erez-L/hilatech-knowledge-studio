@@ -182,6 +182,24 @@ Tenant: `organization_id`.
 
 Indexes: `UNIQUE (organization_id, user_id)`; index on `(user_id)`.
 
+### 3.4a `invitations`
+
+Tenant: `organization_id`. No tenant policy, like `memberships`: an invitation is looked up by its token before the reader belongs to the organization. Queries by organization filter on `organization_id` explicitly.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` PK | |
+| `organization_id` | `uuid NOT NULL → organizations(id) ON DELETE CASCADE` | |
+| `email` | `text NOT NULL` | lower case |
+| `role` | `text NOT NULL` | `CHECK (role IN ('admin','member'))`; ownership is never granted by invitation |
+| `locale` | `text NOT NULL` | language of the email and of the link |
+| `token_hash` | `text NOT NULL UNIQUE` | SHA-256 of the token in the link; the token is not stored |
+| `invited_by_user_id`, `accepted_by_user_id` | `uuid → users(id) ON DELETE SET NULL` | |
+| `created_at`, `expires_at` | `timestamptz NOT NULL` | valid for 7 days |
+| `accepted_at`, `revoked_at` | `timestamptz` | open while both are null and `expires_at` is in the future |
+
+Indexes: `UNIQUE (organization_id, email) WHERE accepted_at IS NULL AND revoked_at IS NULL` (one open invitation per address). The application role may select, insert and update, not delete.
+
 ### 3.5 `workspaces`
 
 Tenant: `organization_id`. The first delivery creates one default workspace per organization; the table exists so that collections or multiple workspaces (P1) need no schema change to tenant scoping.

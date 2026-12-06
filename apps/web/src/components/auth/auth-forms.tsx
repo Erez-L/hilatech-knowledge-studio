@@ -2,8 +2,9 @@
 
 import { LoaderCircle, MailCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
+import { storeOrganizationId } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -112,6 +113,30 @@ function Notice({ title, body, children }: { title: string; body: string; childr
 
 const linkClass = "font-semibold text-foreground underline decoration-border-strong underline-offset-4 hover:decoration-foreground";
 
+/**
+ * The invitation a person was reading when they were sent to sign in. Kept for the browser tab
+ * only, so that signing in leads back to the invitation.
+ */
+const pendingInvitation = {
+  key: "hks-invitation",
+  put(token: string) {
+    try {
+      window.sessionStorage.setItem(this.key, token);
+    } catch {
+      /* storage unavailable: the person opens the link again after signing in */
+    }
+  },
+  take(): string | null {
+    try {
+      const token = window.sessionStorage.getItem(this.key);
+      window.sessionStorage.removeItem(this.key);
+      return token;
+    } catch {
+      return null;
+    }
+  },
+};
+
 /* ------------------------------------------------------------------ sign in */
 
 export function SignInForm() {
@@ -132,17 +157,21 @@ export function SignInForm() {
     setAlert(null);
     if (Object.keys(found).length) return focusFirst(formRef.current, found);
     setPending(true);
+    // Came here from an invitation: go back to it once signed in.
+    const invitation = pendingInvitation.take();
     const { error } = await authClient.signIn.email({
       email: values.email.trim(),
       password: values.password,
-      callbackURL: `/${locale}/app`, // used for the verification link if the address is not yet confirmed
+      // Where the auth client sends the browser after signing in (and the verification link, if the address is not yet confirmed).
+      callbackURL: invitation ? `/${locale}/invite?token=${encodeURIComponent(invitation)}` : `/${locale}/app`,
     });
     if (error) {
+      if (invitation) pendingInvitation.put(invitation);
       setAlert(describe(error));
       setPending(false);
       return;
     }
-    router.replace("/app");
+    router.replace(invitation ? { pathname: "/invite", query: { token: invitation } } : "/app");
     router.refresh();
   }
 
@@ -451,6 +480,187 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
           required
         />
         <SubmitButton pending={pending} label={t("saveReset")} pendingLabel={t("saving")} />
+      </form>
+    </FormShell>
+  );
+}
+
+/* --------------------------------------------------------------- invitation */
+
+type InvitationInfo = { organizationName: string; email: string; role: "admin" | "member"; hasAccount: boolean; session: "none" | "match" | "other" };
+
+/** The page an invitation link opens. Joining happens when the person presses the button. */
+export function AcceptInvitation({ token }: { token: string | null }) {
+  const t = useTranslations("auth");
+  const ti = useTranslations("auth.invite");
+  const { validate, describe } = useAuthMessages();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [info, setInfo] = useState<InvitationInfo | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "working" | "invalid">(token ? "loading" : "invalid");
+  const [errors, setErrors] = useState<Errors>({});
+  const [alert, setAlert] = useState<string | null>(null);
+
+  const post = useCallback(async (path: string, body: object) => {
+    try {
+      const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+      return { status: response.status, ok: response.ok, payload };
+    } catch {
+      return { status: 0, ok: false, payload: null };
+    }
+  }, []);
+
+  const load = useCallback(async () => {
+    const result = await post("/api/v1/invitations/lookup", { token });
+    if (result.ok && result.payload) {
+      setInfo(result.payload.invitation as InvitationInfo);
+      setState("ready");
+    } else if (result.status === 404 || result.status === 422) setState("invalid");
+    else {
+      setAlert(describe({ status: result.status }));
+      setState("ready");
+    }
+  }, [post, token, describe]);
+
+  useEffect(() => {
+    if (!token) return;
+    // Loads the invitation once: state is set after the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+    // `load` changes identity with the translation helpers; the token is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  /** Joins, then opens the application in the organization that was joined. */
+  async function join(account?: { name: string; password: string }) {
+    setState("working");
+    setAlert(null);
+    const result = await post("/api/v1/invitations/accept", { token, ...account });
+    if (!result.ok) {
+      if (result.status === 404) return setState("invalid");
+      setAlert(result.status === 401 || result.status === 403 ? ti("signInFirst") : describe({ status: result.status }));
+      return setState("ready");
+    }
+    const accepted = result.payload?.accepted as { organizationId: string; email: string };
+    if (account) {
+      const { error } = await authClient.signIn.email({ email: accepted.email, password: account.password });
+      if (error) {
+        // The account exists and is a member; only the automatic sign-in failed.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(`${window.location.pathname.split("/").slice(0, 2).join("/")}/sign-in`);
+        return;
+      }
+    }
+    storeOrganizationId(accepted.organizationId);
+    // A full load: the application starts in the organization that was just joined.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`${window.location.pathname.split("/").slice(0, 2).join("/")}/app`);
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<FieldName, string>;
+    const found = validate(values, ["name", "password"]);
+    setErrors(found);
+    if (Object.keys(found).length) return focusFirst(formRef.current, found);
+    void join({ name: values.name.trim(), password: values.password });
+  }
+
+  if (state === "invalid") {
+    return (
+      <Notice title={ti("invalidTitle")} body={ti("invalidBody")}>
+        <Button asChild variant="outline">
+          <Link href="/sign-in">{t("signIn")}</Link>
+        </Button>
+      </Notice>
+    );
+  }
+  if (state === "loading" || !info) {
+    return (
+      <div role="status" className="flex items-center gap-3 text-secondary">
+        <LoaderCircle className="animate-spin" aria-hidden />
+        {ti("loading")}
+        <FormAlert>{alert}</FormAlert>
+      </div>
+    );
+  }
+
+  const working = state === "working";
+  const body = ti("body", { organization: info.organizationName, role: ti(`role.${info.role}`) });
+
+  // Signed in as someone else: the invitation is for one address only.
+  if (info.session === "other") {
+    return (
+      <FormShell title={ti("title")} body={body}>
+        <div className="flex flex-col gap-5">
+          <p className="rounded-control border border-border-strong bg-surface px-4 py-3 text-small text-secondary [overflow-wrap:anywhere]">
+            {ti("otherAccount", { email: info.email })}
+          </p>
+          <Button
+            size="lg"
+            variant="outline"
+            className="w-full"
+            onClick={async () => {
+              setState("loading");
+              await authClient.signOut();
+              await load();
+            }}
+          >
+            {ti("signOut")}
+          </Button>
+        </div>
+      </FormShell>
+    );
+  }
+
+  if (info.session === "match") {
+    return (
+      <FormShell title={ti("title")} body={body}>
+        <div className="flex flex-col gap-5">
+          <FormAlert>{alert}</FormAlert>
+          <Button size="lg" className="w-full disabled:opacity-80" disabled={working} onClick={() => void join()}>
+            {working && <LoaderCircle className="animate-spin" aria-hidden />}
+            {working ? ti("joining") : ti("join", { organization: info.organizationName })}
+          </Button>
+        </div>
+      </FormShell>
+    );
+  }
+
+  if (info.hasAccount) {
+    return (
+      <FormShell title={ti("title")} body={body}>
+        <div className="flex flex-col gap-5">
+          <p className="rounded-control border border-border-strong bg-surface px-4 py-3 text-small text-secondary [overflow-wrap:anywhere]">
+            {ti("hasAccount", { email: info.email })}
+          </p>
+          <Button asChild size="lg" className="w-full">
+            <Link href="/sign-in" onClick={() => token && pendingInvitation.put(token)}>
+              {ti("signInToJoin")}
+            </Link>
+          </Button>
+        </div>
+      </FormShell>
+    );
+  }
+
+  return (
+    <FormShell title={ti("title")} body={body}>
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+        <FormAlert>{alert}</FormAlert>
+        <Field id="invite-email" name="email" type="email" label={t("email")} value={info.email} readOnly ltr hint={ti("emailHint")} />
+        <Field id="invite-name" name="name" label={t("name")} autoComplete="name" error={errors.name} required />
+        <Field
+          id="invite-password"
+          name="password"
+          type="password"
+          label={t("password")}
+          autoComplete="new-password"
+          hint={t("passwordHint")}
+          error={errors.password}
+          required
+        />
+        <SubmitButton pending={working} label={ti("createAndJoin")} pendingLabel={ti("joining")} />
       </form>
     </FormShell>
   );

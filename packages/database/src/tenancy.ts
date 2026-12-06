@@ -108,11 +108,6 @@ export async function listMembers(db: Db, organizationId: string): Promise<Membe
   return rows.map(({ m, u }) => ({ userId: u.id, email: u.email, name: u.name, role: m.role, joinedAt: m.createdAt }));
 }
 
-export async function addMember(db: Db, organizationId: string, userId: string, role: Role) {
-  const inserted = await db.insert(memberships).values({ organizationId, userId, role }).onConflictDoNothing().returning();
-  return inserted.length > 0;
-}
-
 /**
  * Changes a role or removes a member, refusing to leave an organization
  * without an owner. Runs in one transaction with the owner rows locked.

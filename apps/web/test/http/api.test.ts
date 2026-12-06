@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { BASE, Client, confirmSignUp, lastLink, outbox, ownerQuery, PASSWORD, register, startSignUp, waitForDocument } from "./client.ts";
+import { BASE, Client, confirmSignUp, invitationToken, joinByInvitation, lastLink, outbox, ownerQuery, PASSWORD, register, startSignUp, waitForDocument } from "./client.ts";
 
 /**
  * Real HTTP against a running server (see scripts/http-tests.sh).
@@ -175,7 +175,8 @@ describe("every API endpoint requires a session", () => {
     ["DELETE", `/api/v1/documents/${id}`], ["GET", `/api/v1/documents/${id}/file`], ["GET", `/api/v1/documents/${id}/content`],
     ["POST", `/api/v1/documents/${id}/retry`], ["GET", "/api/v1/conversations"], ["GET", `/api/v1/conversations/${id}`],
     ["DELETE", `/api/v1/conversations/${id}`], ["POST", "/api/v1/chat"], ["GET", "/api/v1/usage"], ["GET", "/api/v1/members"],
-    ["POST", "/api/v1/members"], ["PATCH", `/api/v1/members/${id}`], ["DELETE", `/api/v1/members/${id}`],
+    ["PATCH", `/api/v1/members/${id}`], ["DELETE", `/api/v1/members/${id}`],
+    ["GET", "/api/v1/invitations"], ["POST", "/api/v1/invitations"], ["DELETE", `/api/v1/invitations/${id}`],
   ];
   it.each(cases)("%s %s → 401", async (method, url) => {
     const response = await new Client().request(url, { method, json: method === "GET" ? undefined : {} });
@@ -359,7 +360,7 @@ describe("roles inside one organization", () => {
 
   beforeAll(async () => {
     member = await register("mallory");
-    expect((await alice.client.post("/api/v1/members", { email: member.email, role: "member" })).status).toBe(202);
+    await joinByInvitation(alice.client, member);
     member.client.organizationId = alice.organizationId; // now a real membership, so the header is honoured
   });
 
@@ -399,7 +400,8 @@ describe("roles inside one organization", () => {
   });
 
   it("a member cannot manage members; an admin can, but not owners; the last owner stays", async () => {
-    expect((await member.client.post("/api/v1/members", { email: bob.email, role: "member" })).status).toBe(403);
+    expect((await member.client.post("/api/v1/invitations", { email: bob.email, role: "member", locale: "en" })).status).toBe(403);
+    expect((await member.client.get("/api/v1/invitations")).status).toBe(403);
     expect((await member.client.request(`/api/v1/members/${alice.userId}`, { method: "PATCH", json: { role: "member" } })).status).toBe(403);
 
     expect((await alice.client.request(`/api/v1/members/${member.userId}`, { method: "PATCH", json: { role: "admin" } })).status).toBe(200);
@@ -417,6 +419,112 @@ describe("roles inside one organization", () => {
     const me = await member.client.getJson("/api/v1/me");
     expect(me.organization.id).toBe(member.organizationId); // back to their own organization
     expect((await member.client.get(`/api/v1/documents/${handbookId}`)).status).toBe(404);
+  });
+});
+
+describe("invitations", () => {
+  const invite = (email: string, role = "member", locale = "en") => alice.client.post("/api/v1/invitations", { email, role, locale });
+  const accept = (client: Client, body: Record<string, unknown>) => client.post("/api/v1/invitations/accept", body);
+  const lookup = (client: Client, token: string) => client.post("/api/v1/invitations/lookup", { token });
+
+  it("nobody is added to an organization directly any more", async () => {
+    expect((await alice.client.post("/api/v1/members", { email: bob.email, role: "member" })).status).toBe(405);
+  });
+
+  it("a person with an account joins only after signing in to it and accepting", async () => {
+    const carol = await register("carol");
+    expect((await invite(carol.email.toUpperCase(), "admin")).status).toBe(201);
+    const link = await lastLink(carol.email, "invitation");
+    expect(link.startsWith(`${BASE}/en/invite?token=`)).toBe(true);
+    const token = await invitationToken(carol.email);
+    // Only the hash of the token is stored.
+    expect(await ownerQuery("select 1 from invitations where token_hash = $1", [token])).toEqual([]);
+    expect((await alice.client.getJson("/api/v1/members")).members.some((m: any) => m.userId === carol.userId)).toBe(false);
+
+    const anonymous = new Client();
+    expect((await (await lookup(anonymous, token)).json()).invitation).toMatchObject({ email: carol.email, role: "admin", hasAccount: true, session: "none" });
+    expect((await (await lookup(bob.client, token)).json()).invitation.session).toBe("other");
+    expect((await (await lookup(carol.client, token)).json()).invitation.session).toBe("match");
+    expect((await accept(anonymous, { token })).status).toBe(401);
+    // The link alone, or a new password, does not take over the invited account.
+    expect((await accept(anonymous, { token, name: "Intruder", password: PASSWORD })).status).toBe(401);
+    expect((await accept(bob.client, { token })).status).toBe(403);
+
+    const accepted = await accept(carol.client, { token });
+    expect(accepted.status).toBe(201);
+    expect((await accepted.json()).accepted).toMatchObject({ organizationId: alice.organizationId, newAccount: false });
+    carol.client.organizationId = alice.organizationId;
+    expect(await carol.client.getJson("/api/v1/me")).toMatchObject({ role: "admin", organization: { id: alice.organizationId } });
+    expect((await carol.client.getJson("/api/v1/me")).organizations).toHaveLength(2); // their own organization stays
+
+    expect((await accept(carol.client, { token })).status).toBe(404); // a link works once
+    expect((await lookup(anonymous, token)).status).toBe(404);
+    expect((await invite(carol.email)).status).toBe(409); // already a member
+    const audit = await ownerQuery("select action from audit_events where organization_id = $1 and action like 'invitation.%' order by created_at", [alice.organizationId], { organizationId: alice.organizationId });
+    expect(audit.map((row) => row.action)).toEqual(expect.arrayContaining(["invitation.created", "invitation.accepted"]));
+  });
+
+  it("a person without an account creates one from the link, for the invited address only, with no organization of their own", async () => {
+    const email = `dana-${Date.now()}@example.test`;
+    expect((await invite(email, "member", "he")).status).toBe(201);
+    const message = (await outbox()).filter((m) => m.to === email && m.kind === "invitation").at(-1)!;
+    expect(message.subject).toMatch(/הזמנה/);
+    expect(message.text).toContain("/he/invite?token=");
+    const token = await invitationToken(email);
+
+    const dana = new Client();
+    expect((await (await lookup(dana, token)).json()).invitation).toMatchObject({ email, hasAccount: false, session: "none" });
+    expect((await accept(dana, { token })).status).toBe(422);
+    expect((await accept(dana, { token, name: "Dana", password: "short" })).status).toBe(422);
+    // An address in the body is ignored: the account is for the invited address.
+    const accepted = await accept(dana, { token, name: "Dana", password: PASSWORD, email: "someone-else@example.test" });
+    expect(accepted.status).toBe(201);
+    expect((await accepted.json()).accepted).toMatchObject({ email, newAccount: true });
+    expect(await ownerQuery("select email from users where email = 'someone-else@example.test'")).toEqual([]);
+
+    expect((await dana.post("/api/auth/sign-in/email", { email, password: PASSWORD })).ok).toBe(true); // no separate confirmation email
+    const me = await dana.getJson("/api/v1/me");
+    expect(me).toMatchObject({ role: "member", organization: { id: alice.organizationId }, user: { email, locale: "he" } });
+    expect(me.organizations).toHaveLength(1);
+    expect((await dana.getJson("/api/v1/documents")).documents.map((d: any) => d.id)).toContain(handbookId);
+  });
+
+  it("lists pending invitations to managers only, and a revoked or replaced link stops working", async () => {
+    const email = `erin-${Date.now()}@example.test`;
+    expect((await invite(email)).status).toBe(201);
+    const first = await invitationToken(email);
+    expect((await invite(email)).status).toBe(201); // invited again: a new link
+    const second = await invitationToken(email);
+    expect(second).not.toBe(first);
+    expect((await lookup(new Client(), first)).status).toBe(404);
+
+    const pending = (await alice.client.getJson("/api/v1/invitations")).invitations.filter((i: any) => i.email === email);
+    expect(pending).toHaveLength(1);
+    expect(pending[0]).toMatchObject({ role: "member", expired: false });
+    expect(JSON.stringify(pending)).not.toMatch(/token/i);
+    const days = (Date.parse(pending[0].expiresAt) - Date.now()) / (24 * 3600 * 1000);
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
+
+    expect((await bob.client.getJson("/api/v1/invitations")).invitations).toEqual([]);
+    expect((await bob.client.request(`/api/v1/invitations/${pending[0].id}`, { method: "DELETE" })).status).toBe(404);
+    expect((await alice.client.request(`/api/v1/invitations/${pending[0].id}`, { method: "DELETE" })).status).toBe(200);
+    expect((await accept(new Client(), { token: second, name: "Erin", password: PASSWORD })).status).toBe(404);
+    expect(await ownerQuery("select 1 from users where email = $1", [email])).toEqual([]);
+  });
+
+  it("refuses an expired invitation and malformed requests", async () => {
+    const email = `finn-${Date.now()}@example.test`;
+    expect((await invite(email)).status).toBe(201);
+    const token = await invitationToken(email);
+    await ownerQuery("update invitations set expires_at = now() - interval '1 minute' where email = $1", [email]);
+    expect((await accept(new Client(), { token, name: "Finn", password: PASSWORD })).status).toBe(404);
+    expect((await alice.client.getJson("/api/v1/invitations")).invitations.find((i: any) => i.email === email)).toMatchObject({ expired: true });
+
+    expect((await invite("not-an-address")).status).toBe(422);
+    expect((await invite(email, "owner")).status).toBe(422);
+    expect((await new Client().post("/api/v1/invitations", { email, role: "member", locale: "en" })).status).toBe(401);
+    expect((await lookup(new Client(), "x".repeat(43))).status).toBe(404);
   });
 });
 

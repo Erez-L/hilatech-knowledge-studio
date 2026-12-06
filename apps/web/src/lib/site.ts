@@ -9,7 +9,7 @@ import type { MetadataRoute } from "next";
 export const indexedPages = ["", "/help", "/demo"] as const;
 
 /** Paths under a locale that are private or hold one-time tokens. */
-const privatePages = ["/app", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/verify-email"] as const;
+const privatePages = ["/app", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/verify-email", "/invite"] as const;
 
 const originOf = (baseUrl: string) => new URL(baseUrl).origin;
 

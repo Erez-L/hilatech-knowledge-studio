@@ -115,6 +115,22 @@ export const memberships = pgTable("memberships", {
   createdAt: createdAt(),
 });
 
+export const invitations = pgTable("invitations", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull(),
+  email: text("email").notNull(),
+  role: text("role").$type<"admin" | "member">().notNull(),
+  locale: text("locale").$type<Locale>().notNull(),
+  /** SHA-256 of the token in the invitation link; the token itself is never stored. */
+  tokenHash: text("token_hash").notNull(),
+  invitedByUserId: uuid("invited_by_user_id"),
+  acceptedByUserId: uuid("accepted_by_user_id"),
+  createdAt: createdAt(),
+  expiresAt: ts("expires_at").notNull(),
+  acceptedAt: ts("accepted_at"),
+  revokedAt: ts("revoked_at"),
+});
+
 export const workspaces = pgTable("workspaces", {
   id: id(),
   organizationId: uuid("organization_id").notNull(),

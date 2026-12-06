@@ -4,14 +4,17 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  acceptInvitation,
   addAssistantMessage,
   addUserMessage,
   beginDocumentDeletion,
   createConversation,
+  createInvitation,
   createDocument,
   createOrganizationWithOwner,
   createUser,
   ensureActiveEmbeddingIndex,
+  findOpenInvitationByTokenHash,
   finishDocumentDeletion,
   getConversation,
   getDocument,
@@ -19,10 +22,12 @@ import {
   listConversations,
   listDocuments,
   listMemberships,
+  listOpenInvitations,
   listMessages,
   migrate,
   recordAudit,
   replaceChunks,
+  revokeInvitation,
   schema,
   searchChunks,
   updateDocument,
@@ -397,5 +402,58 @@ describe("memberships", () => {
     const list = await listMemberships(database.db, a.userId);
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ organizationId: a.organizationId, workspaceId: a.workspaceId, role: "owner" });
+  });
+});
+
+describe("invitations", () => {
+  const inDays = (days: number) => new Date(Date.now() + days * 24 * 3600 * 1000);
+  const invitation = (email: string, tokenHash: string, expiresAt = inDays(7)) =>
+    createInvitation(database.db, { organizationId: a.organizationId, email, role: "member", locale: "en", tokenHash, invitedByUserId: a.userId, expiresAt });
+
+  it("adds the member once, with the invited role, and then the link is used up", async () => {
+    const guest = (await createUser(database.db, { email: `guest-${randomUUID()}@example.test`, name: "Guest", locale: "en" }))!;
+    const created = await invitation(guest.email.toUpperCase(), "hash-accept");
+    expect(created.email).toBe(guest.email); // stored in lower case
+    expect((await findOpenInvitationByTokenHash(database.db, "hash-accept"))?.organizationName).toBeTruthy();
+
+    expect((await acceptInvitation(database.db, created.id, guest.id))?.id).toBe(created.id);
+    expect((await listMemberships(database.db, guest.id)).map((m) => [m.organizationId, m.role])).toEqual([[a.organizationId, "member"]]);
+    expect(await acceptInvitation(database.db, created.id, guest.id)).toBeNull();
+    expect(await findOpenInvitationByTokenHash(database.db, "hash-accept")).toBeNull();
+    expect((await listOpenInvitations(database.db, a.organizationId)).some((row) => row.id === created.id)).toBe(false);
+  });
+
+  it("keeps one open invitation per address: inviting again replaces the earlier link", async () => {
+    const email = `again-${randomUUID()}@example.test`;
+    await invitation(email, "hash-first");
+    const second = await invitation(email, "hash-second");
+    expect(await findOpenInvitationByTokenHash(database.db, "hash-first")).toBeNull();
+    expect((await findOpenInvitationByTokenHash(database.db, "hash-second"))?.invitation.id).toBe(second.id);
+    expect((await listOpenInvitations(database.db, a.organizationId)).filter((row) => row.email === email)).toHaveLength(1);
+  });
+
+  it("refuses an expired or revoked invitation, and another organization cannot revoke it", async () => {
+    const guest = (await createUser(database.db, { email: `late-${randomUUID()}@example.test`, name: "Late", locale: "en" }))!;
+    const expired = await invitation(guest.email, "hash-expired", new Date(Date.now() - 1000));
+    expect(await findOpenInvitationByTokenHash(database.db, "hash-expired")).toBeNull();
+    expect(await acceptInvitation(database.db, expired.id, guest.id)).toBeNull();
+
+    const fresh = await invitation(guest.email, "hash-revoked");
+    expect(await revokeInvitation(database.db, b.organizationId, fresh.id)).toBeNull();
+    expect((await revokeInvitation(database.db, a.organizationId, fresh.id))?.id).toBe(fresh.id);
+    expect(await acceptInvitation(database.db, fresh.id, guest.id)).toBeNull();
+    expect(await listMemberships(database.db, guest.id)).toEqual([]);
+  });
+
+  it("stores only lower-case addresses and known roles", async () => {
+    const values = `'${a.organizationId}', 'en', now() + interval '1 day'`;
+    await expectDbError(
+      database.db.execute(sql.raw(`insert into invitations (organization_id, locale, expires_at, email, role, token_hash) values (${values}, 'Mixed@example.test', 'member', 'h1')`)),
+      /invitations_email_check/,
+    );
+    await expectDbError(
+      database.db.execute(sql.raw(`insert into invitations (organization_id, locale, expires_at, email, role, token_hash) values (${values}, 'x@example.test', 'owner', 'h2')`)),
+      /invitations_role_check/,
+    );
   });
 });
