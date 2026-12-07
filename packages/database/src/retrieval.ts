@@ -60,19 +60,7 @@ export async function searchChunks(
 
   if (!exact) await tx.execute(sql`set local hnsw.ef_search = 400`);
 
-  const result = await tx.execute<{
-    chunk_id: string;
-    document_id: string;
-    document_title: string;
-    file_type: string;
-    chunk_index: number;
-    page_number: number | null;
-    page_end: number | null;
-    section_path: string[] | null;
-    text: string;
-    token_estimate: number;
-    similarity: number;
-  }>(sql`
+  const result = await tx.execute<ChunkRow>(sql`
     select c.id as chunk_id, c.document_id, d.title as document_title, d.file_type, c.chunk_index,
            c.page_number, c.page_end, c.section_path, c.text, c.token_estimate, n.similarity
     from (${nearest}) n
@@ -84,7 +72,64 @@ export async function searchChunks(
     order by n.similarity desc
   `);
 
-  return result.rows.map((row) => ({
+  return result.rows.map(toChunk);
+}
+
+/**
+ * Passages of ONE workspace that hold words of the question, best word match first. `anyQuery`
+ * and `allQuery` are `to_tsquery` text (see buildLexicalQuery in @hks/ai). Each passage also
+ * carries its vector similarity to `queryVector`, so both searches report the same measure, and
+ * `matchedAll` says the passage holds every meaningful word of the question.
+ *
+ * Passages are matched through hks_words() (migration 0008), which indexes them as plain runs of
+ * letters and digits. The tenant and workspace filter is part of the statement, as in searchChunks.
+ */
+export async function searchChunksByWords(
+  tx: Executor,
+  ctx: TenantContext,
+  input: { embeddingIndexId: string; queryVector: number[]; anyQuery: string; allQuery: string | null; topK: number; documentIds?: string[] },
+): Promise<(RetrievedChunk & { matchedAll: boolean })[]> {
+  const scope = input.documentIds?.length
+    ? sql` and c.document_id in (${sql.join(input.documentIds.map((id) => sql`${id}::uuid`), sql`, `)})`
+    : sql``;
+  const vector = `[${input.queryVector.join(",")}]`;
+  const matchedAll = input.allQuery ? sql`hks_words(c.search_text) @@ to_tsquery('simple', ${input.allQuery})` : sql`false`;
+  const result = await tx.execute<ChunkRow & { matched_all: boolean }>(sql`
+    select c.id as chunk_id, c.document_id, d.title as document_title, d.file_type, c.chunk_index,
+           c.page_number, c.page_end, c.section_path, c.text, c.token_estimate,
+           1 - (e.embedding <=> ${vector}::vector) as similarity,
+           ${matchedAll} as matched_all
+    from document_chunks c
+    join documents d on d.id = c.document_id
+    join chunk_embeddings e on e.chunk_id = c.id
+      and e.organization_id = ${ctx.organizationId}::uuid
+      and e.embedding_index_id = ${input.embeddingIndexId}::uuid
+    where c.organization_id = ${ctx.organizationId}::uuid
+      and c.workspace_id = ${ctx.workspaceId}::uuid
+      and d.status = 'ready'
+      and hks_words(c.search_text) @@ to_tsquery('simple', ${input.anyQuery})${scope}
+    order by matched_all desc, ts_rank_cd(hks_words(c.search_text), to_tsquery('simple', ${input.anyQuery})) desc, c.id
+    limit ${input.topK}
+  `);
+  return result.rows.map((row) => ({ ...toChunk(row), matchedAll: row.matched_all }));
+}
+
+type ChunkRow = {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  file_type: string;
+  chunk_index: number;
+  page_number: number | null;
+  page_end: number | null;
+  section_path: string[] | null;
+  text: string;
+  token_estimate: number;
+  similarity: number;
+};
+
+function toChunk(row: ChunkRow): RetrievedChunk {
+  return {
     chunkId: row.chunk_id,
     documentId: row.document_id,
     documentTitle: row.document_title,
@@ -96,5 +141,5 @@ export async function searchChunks(
     text: row.text,
     tokenEstimate: row.token_estimate,
     similarity: Number(row.similarity),
-  }));
+  };
 }

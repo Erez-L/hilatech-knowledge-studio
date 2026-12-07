@@ -30,6 +30,7 @@ import {
   revokeInvitation,
   schema,
   searchChunks,
+  searchChunksByWords,
   updateDocument,
   withTenant,
   type Database,
@@ -276,6 +277,45 @@ describe("vector retrieval", () => {
       searchChunks(tx, a, { embeddingIndexId: indexId, queryVector: vectorAlong(55), topK: 3 }),
     );
     expect(results.some((r) => r.text === "draft text")).toBe(false);
+  });
+
+  it("finds passages by the question's words, inside the caller's workspace only", async () => {
+    await readyDocument(b, "beta-invoices", [chunk(0, "invoice inv-2041 was paid in march", vectorAlong(900))]);
+    const doc = await readyDocument(a, "alpha-invoices", [
+      chunk(0, "invoice inv-2041 was paid in march", vectorAlong(900), 2),
+      chunk(1, "invoice inv-3000 is still open", vectorAlong(901)),
+      chunk(2, "holiday schedule for the office", vectorAlong(902)),
+    ]);
+    const other = await readyDocument(a, "alpha-other", [chunk(0, "a copy of invoice inv-2041", vectorAlong(903))]);
+    const words = { anyQuery: "invoice:* | inv:* | 2041:*", allQuery: "(invoice:*) & (inv:*) & (2041:*)" };
+    const search = (ctx: TenantContext, extra: { documentIds?: string[] } = {}) =>
+      withTenant(database.db, ctx.organizationId, (tx) =>
+        searchChunksByWords(tx, ctx, { embeddingIndexId: indexId, queryVector: vectorAlong(900), topK: 10, ...words, ...extra }),
+      );
+
+    const found = await search(a);
+    expect(found.every((r) => r.documentTitle.startsWith("alpha-"))).toBe(true);
+    expect(found.map((r) => [r.text, r.matchedAll])).toEqual(
+      expect.arrayContaining([
+        ["invoice inv-2041 was paid in march", true],
+        ["a copy of invoice inv-2041", true],
+        ["invoice inv-3000 is still open", false],
+      ]),
+    );
+    expect(found).toHaveLength(3); // the holiday passage holds none of the words
+    expect(found.slice(0, 2).every((r) => r.matchedAll)).toBe(true); // full matches come first
+    const exact = found.find((r) => r.text === "invoice inv-2041 was paid in march")!;
+    expect(exact.pageNumber).toBe(2);
+    expect(exact.similarity).toBeGreaterThan(0.99); // the same measure the vector search reports
+
+    expect((await search(a, { documentIds: [other.id] })).map((r) => r.text)).toEqual(["a copy of invoice inv-2041"]);
+    expect((await search(b)).map((r) => r.documentTitle)).toEqual(["beta-invoices"]);
+    // Session bound to B asking for A's workspace: row-level security still returns nothing.
+    expect(await withTenant(database.db, b.organizationId, (tx) =>
+      searchChunksByWords(tx, a, { embeddingIndexId: indexId, queryVector: vectorAlong(900), topK: 10, ...words }),
+    )).toEqual([]);
+    await withTenant(database.db, a.organizationId, (tx) => updateDocument(tx, a, doc.id, { status: "failed" }));
+    expect((await search(a)).map((r) => r.documentTitle)).toEqual(["alpha-other"]);
   });
 
   it("rejects vectors of the wrong dimension", async () => {

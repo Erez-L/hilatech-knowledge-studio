@@ -4,6 +4,11 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+### Added
+
+- Hybrid search, off by default (`RAG_HYBRID_ENABLED=true` turns it on): a word search for the question's own words runs next to the vector search and the two rankings are fused. It helps with exact tokens such as numbers, codes and names; it is weak for Hebrew prose. Its effect on answer quality has not been measured with the live provider.
+- Database migration `0008_chunk_word_search_index.sql` (a function and an index; no data changes).
+
 ### Changed
 
 - Document summaries choose sentences by number instead of quoting. The document is sent with numbered sentences, each point names the sentences it rests on, and the highlight is taken from the document itself, so a point is no longer lost because the model changed a character while quoting.

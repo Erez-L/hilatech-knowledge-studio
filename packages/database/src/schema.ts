@@ -245,7 +245,10 @@ export type RetrievalTrace = {
   topK: number;
   minSimilarity: number;
   evidenceMinSimilarity: number;
-  candidates: { chunkId: string; label: string | null; similarity: number }[];
+  /** Present when word search ran next to vector search. */
+  hybrid?: true;
+  /** `lexical` says a passage was found by words: every meaningful word of the question, or some. */
+  candidates: { chunkId: string; label: string | null; similarity: number; lexical?: "all" | "some" }[];
 };
 
 export const messages = pgTable("messages", {

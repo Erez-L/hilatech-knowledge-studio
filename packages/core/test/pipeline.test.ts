@@ -327,6 +327,29 @@ describe("question → retrieval → grounded answer", () => {
     expect(text).toContain("עד שלושה ימים בשבוע");
   });
 
+  it("with word search on, answers from a passage that holds the question's exact words even when the vectors do not reach the threshold", async () => {
+    const t = await tenant("hybrid");
+    await upload(t, "orders.txt", new TextEncoder().encode("Order ZX-4471 was shipped on the fourth of May and signed for by the front desk."));
+    // Thresholds no vector can reach here, so only word search can supply evidence.
+    const strict = { RAG_MIN_SIMILARITY: "0.999", RAG_EVIDENCE_MIN_SIMILARITY: "0.999" };
+    const hybrid = parseConfig({ ...baseEnv, ...strict, RAG_HYBRID_ENABLED: "true" });
+    const question = "Where is order ZX-4471?";
+    const off = await ask(t, question, { config: parseConfig({ ...baseEnv, ...strict }) });
+    expect(off.done).toMatchObject({ answerStatus: "insufficient_evidence", sources: [] });
+
+    const on = await ask(t, question, { config: hybrid });
+    expect(on.done!.answerStatus).toBe("answered");
+    expect(on.done!.sources[0]!.label).toBe("S1");
+    expect(on.done!.sources[0]!.excerpt).toContain("ZX-4471");
+    const thread = await withTenant(database.db, t.organizationId, (tx) => listMessages(tx, t, on.start!.conversationId));
+    const trace = thread[1]!.message.retrieval!;
+    expect(trace.hybrid).toBe(true);
+    expect(trace.candidates.find((c) => c.label === "S1")).toMatchObject({ lexical: "all" });
+    // A passage that holds only some of the words is not evidence by itself; neither is another organization's passage.
+    expect((await ask(t, "Where is order ZX-9999?", { config: hybrid })).done).toMatchObject({ answerStatus: "insufficient_evidence", sources: [] });
+    expect((await ask(b, question, { config: hybrid })).done).toMatchObject({ answerStatus: "insufficient_evidence", sources: [] });
+  });
+
   it("says there is not enough evidence, without calling the model or citing anything", async () => {
     let called = false;
     const spy: ChatModelProvider = {

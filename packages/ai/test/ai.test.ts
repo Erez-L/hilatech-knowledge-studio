@@ -37,6 +37,8 @@ import {
   normalizeForSearch,
   type AnswerEvent,
   type ChatEvent,
+  buildLexicalQuery,
+  fuseRetrieval,
 } from "../src/index.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -514,6 +516,43 @@ describe("provider adapters (stubbed clients — not a live verification)", () =
       { type: "done", inputTokens: 20, outputTokens: 4, stopReason: "end_turn" },
     ]);
     expect(request).toEqual({ model: "configured-model", max_tokens: 256, system: "rules", messages: [{ role: "user", content: "question" }] });
+  });
+});
+
+describe("word search next to vector search", () => {
+  it("turns a question into query text made of letters and digits only", () => {
+    const query = buildLexicalQuery("What is the status of invoice INV-2041? :* | & ! ( ) ' \\")!;
+    expect(query.any).toBe("status:* | invoice:* | inv:* | 2041:*"); // question words and symbols are gone
+    expect(query.all).toBe("(status:*) & (invoice:*) & (inv:*) & (2041:*)");
+    expect(buildLexicalQuery("what is it?")).toBeNull();
+    expect(buildLexicalQuery("?!")).toBeNull();
+  });
+
+  it("also tries a Hebrew word without its attached particles", () => {
+    const query = buildLexicalQuery("מה כתוב בהסכם?")!;
+    expect(query.any).toBe("כתוב:* | תוב:* | בהסכם:* | הסכם:* | סכם:*");
+    expect(query.all).toBe("(כתוב:* | תוב:*) & (בהסכם:* | הסכם:* | סכם:*)");
+  });
+
+  it("does not treat one short word as enough to count as evidence", () => {
+    expect(buildLexicalQuery("tax?")).toEqual({ any: "tax:*", all: null });
+    expect(buildLexicalQuery("vat 17")!.all).toBe("(vat:*) & (17:*)");
+    expect(buildLexicalQuery("refunds")!.all).toBe("(refunds:*)");
+  });
+
+  it("fuses the two rankings: found by both first, each passage once, with how words found it", () => {
+    const v = (chunkId: string, similarity: number) => ({ chunkId, similarity });
+    const fused = fuseRetrieval(
+      [v("a", 0.9), v("b", 0.8), v("c", 0.7)],
+      [{ ...v("c", 0.7), matchedAll: true }, { ...v("d", 0.1), matchedAll: false }],
+      3,
+    );
+    expect(fused).toEqual([
+      { chunkId: "c", similarity: 0.7, lexical: "all" },
+      { chunkId: "a", similarity: 0.9, lexical: null },
+      { chunkId: "b", similarity: 0.8, lexical: null },
+    ]);
+    expect(fuseRetrieval([v("a", 0.9)], [{ ...v("d", 0.1), matchedAll: false }], 5).map((c) => c.chunkId)).toEqual(["a", "d"]);
   });
 });
 

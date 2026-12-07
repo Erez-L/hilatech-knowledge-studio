@@ -200,15 +200,23 @@ Defaults: `RAG_TOP_K = 12`.
 
 ### 7.1 Optional hybrid retrieval
 
-Disabled by default (`RAG_HYBRID_ENABLED=false`). When enabled, a lexical query runs alongside the vector query with the same tenant filter, and results are fused with reciprocal rank fusion (`k = 60`).
+Disabled by default (`RAG_HYBRID_ENABLED=false`). When enabled, a word query for the new question runs next to the vector query, with the same tenant, workspace and document scope inside the SQL statement, and the two rankings are fused with reciprocal rank fusion (`k = 60`). Code: `packages/ai/src/rag/lexical.ts`, `searchChunksByWords` in `packages/database/src/retrieval.ts`.
 
-Lexical search uses the generated `fts` column with the `simple` text search configuration. Limitations for Hebrew that the design accepts openly:
+How it works:
 
-- PostgreSQL ships no Hebrew stemmer or Hebrew text search configuration; the local PostgreSQL 16 installation's `tsearch_data` directory contains no Hebrew files (checked 2026-11-15). `simple` only lowercases and splits tokens.
-- Hebrew attaches prepositions, conjunctions and the definite article to the word (ב, ל, ה, ו, ש, מ, כ) and inflects heavily. A query for "החזר" will not match "וההחזרים" lexically.
-- There is no Hebrew stop-word list in `simple`.
+- The question is normalized like passage text and split into runs of letters and digits. A short list of Hebrew and English question words is dropped. Each word also matches longer words that start with it (`refund` finds `refunds`, not the reverse). A Hebrew word is also tried without up to two attached particles (ו, ה, ב, ל, מ, ש, כ).
+- Passages are indexed through `hks_words(search_text)` (migration `0008`), which turns ASCII punctuation into spaces before `to_tsvector('simple', …)`. PostgreSQL's own parser splits `INV-2041` into `inv` and `-2041`; with `hks_words` the passage and the question are split the same way.
+- Every passage found by words carries its vector similarity, so the trace reports one measure.
+- A passage that holds **every** meaningful word of the question (`lexical: "all"`) passes the similarity floor and counts as evidence even when its similarity is low. A passage that holds only some of the words changes the order but is still subject to both thresholds. The model's own refusal rule (section 9) still applies to what it is shown.
+- The stored retrieval trace has `hybrid: true` and a `lexical` field on passages found by words.
 
-Consequences: lexical search helps mainly with exact tokens — product names, codes, numbers, English terms — and is weak for Hebrew prose. `pg_trgm` similarity is a possible supplement for partial matches. Hybrid retrieval is enabled only if the evaluation shows a measurable gain; semantic search carries Hebrew retrieval, and its quality with the configured model is **unverified**.
+Limitations, stated openly:
+
+- PostgreSQL ships no Hebrew stemmer or dictionary. Removing particles on the question side helps a little; a passage word with particles or inflection ("וההחזרים") is still not found by "החזר". Semantic search carries Hebrew prose.
+- No stemming in English either: `plans` does not find `plan`.
+- The value is in exact tokens: numbers, codes, product names, rare terms.
+
+It stays off until the evaluation (section 12) shows a gain on real documents with the live provider; its effect on answer quality is **unverified**.
 
 ## 8. Prompt construction
 
