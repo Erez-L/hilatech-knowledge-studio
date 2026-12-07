@@ -19,7 +19,8 @@ export type RetrievedChunk = {
 export const EXACT_SEARCH_MAX_ROWS = 20_000;
 
 /**
- * Nearest chunks to `queryVector` within ONE workspace and ONE embedding index.
+ * Nearest chunks to `queryVector` within ONE workspace (or, with `allWorkspaces`, one
+ * organization) and ONE embedding index.
  *
  * Tenant filtering happens before ranking, never after: the candidate set is
  * the workspace's own rows. For workspaces up to EXACT_SEARCH_MAX_ROWS the
@@ -31,16 +32,19 @@ export const EXACT_SEARCH_MAX_ROWS = 20_000;
 export async function searchChunks(
   tx: Executor,
   ctx: TenantContext,
-  input: { embeddingIndexId: string; queryVector: number[]; topK: number; documentIds?: string[] },
+  input: { embeddingIndexId: string; queryVector: number[]; topK: number; documentIds?: string[]; allWorkspaces?: boolean },
 ): Promise<RetrievedChunk[]> {
+  // `allWorkspaces` widens the search from the caller's workspace to every workspace of the
+  // caller's organization. The organization filter always stays, here and in row-level security.
+  const workspace = input.allWorkspaces ? sql`` : sql` and e.workspace_id = ${ctx.workspaceId}::uuid`;
+  const chunkWorkspace = input.allWorkspaces ? sql`` : sql` and c.workspace_id = ${ctx.workspaceId}::uuid`;
   // Optional narrowing to chosen documents. Ids are applied inside the tenant and workspace
   // filter, so an id from elsewhere simply matches nothing.
   const scope = input.documentIds?.length
     ? sql` and e.chunk_id in (select id from document_chunks where document_id in (${sql.join(input.documentIds.map((id) => sql`${id}::uuid`), sql`, `)}))`
     : sql``;
   const vector = `[${input.queryVector.join(",")}]`;
-  const tenant = sql`e.organization_id = ${ctx.organizationId}::uuid
-    and e.workspace_id = ${ctx.workspaceId}::uuid
+  const tenant = sql`e.organization_id = ${ctx.organizationId}::uuid${workspace}
     and e.embedding_index_id = ${input.embeddingIndexId}::uuid${scope}`;
 
   const counted = await tx.execute<{ n: string }>(
@@ -66,8 +70,7 @@ export async function searchChunks(
     from (${nearest}) n
     join document_chunks c on c.id = n.chunk_id
     join documents d on d.id = c.document_id
-    where c.organization_id = ${ctx.organizationId}::uuid
-      and c.workspace_id = ${ctx.workspaceId}::uuid
+    where c.organization_id = ${ctx.organizationId}::uuid${chunkWorkspace}
       and d.status = 'ready'
     order by n.similarity desc
   `);
@@ -87,7 +90,7 @@ export async function searchChunks(
 export async function searchChunksByWords(
   tx: Executor,
   ctx: TenantContext,
-  input: { embeddingIndexId: string; queryVector: number[]; anyQuery: string; allQuery: string | null; topK: number; documentIds?: string[] },
+  input: { embeddingIndexId: string; queryVector: number[]; anyQuery: string; allQuery: string | null; topK: number; documentIds?: string[]; allWorkspaces?: boolean },
 ): Promise<(RetrievedChunk & { matchedAll: boolean })[]> {
   const scope = input.documentIds?.length
     ? sql` and c.document_id in (${sql.join(input.documentIds.map((id) => sql`${id}::uuid`), sql`, `)})`
@@ -104,8 +107,7 @@ export async function searchChunksByWords(
     join chunk_embeddings e on e.chunk_id = c.id
       and e.organization_id = ${ctx.organizationId}::uuid
       and e.embedding_index_id = ${input.embeddingIndexId}::uuid
-    where c.organization_id = ${ctx.organizationId}::uuid
-      and c.workspace_id = ${ctx.workspaceId}::uuid
+    where c.organization_id = ${ctx.organizationId}::uuid${input.allWorkspaces ? sql`` : sql` and c.workspace_id = ${ctx.workspaceId}::uuid`}
       and d.status = 'ready'
       and hks_words(c.search_text) @@ to_tsquery('simple', ${input.anyQuery})${scope}
     order by matched_all desc, ts_rank_cd(hks_words(c.search_text), to_tsquery('simple', ${input.anyQuery})) desc, c.id

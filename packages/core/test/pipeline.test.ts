@@ -115,7 +115,7 @@ async function upload(ctx: TenantContext & { userId: string }, filename: string,
   return waitFor(ctx, doc.id);
 }
 
-async function ask(ctx: TenantContext & { userId: string }, question: string, overrides: Partial<Services> = {}, extra: { signal?: AbortSignal; conversationId?: string; documentIds?: string[] } = {}) {
+async function ask(ctx: TenantContext & { userId: string }, question: string, overrides: Partial<Services> = {}, extra: { signal?: AbortSignal; conversationId?: string; documentIds?: string[]; allProjects?: boolean } = {}) {
   const events: AnswerEvent[] = [];
   for await (const event of answerQuestion({ ...services, ...overrides }, ctx, { userId: ctx.userId }, { question, locale: "en", correlationId: randomUUID(), ...extra })) {
     events.push(event);
@@ -609,6 +609,29 @@ describe("projects and question scope", () => {
     // Another organization sees none of them and cannot rename them.
     expect(await withTenant(database.db, b.organizationId, (tx) => listProjects(tx, t.organizationId))).toEqual([]);
     expect(await withTenant(database.db, b.organizationId, (tx) => renameProject(tx, t.organizationId, halacha!.id, "x"))).toBeNull();
+  });
+
+  it("answers from every project of the organization when asked to, and never from another organization", async () => {
+    const t = await tenant("scope-all");
+    const second = await withTenant(database.db, t.organizationId, (tx) => createProject(tx, t.organizationId, "Second project"));
+    const inSecond = { ...t, workspaceId: second!.id };
+    const here = await upload(t, "alpha-policy.txt", text("Alpha policy"));
+    const there = await upload(inSecond, "beta-policy.txt", text("Beta policy"));
+    await upload(a, "gamma-policy.txt", text("Gamma policy")); // another organization
+    const question = "What is the refund window for annual plans?";
+
+    const one = await ask(t, question);
+    expect(one.done!.sources.map((s) => s.documentId)).toEqual([here.id]);
+    const all = await ask(t, question, {}, { allProjects: true });
+    expect(new Set(all.done!.sources.map((s) => s.documentId))).toEqual(new Set([here.id, there.id]));
+    // The trace records the wider search.
+    const thread = await withTenant(database.db, t.organizationId, (tx) => listMessages(tx, t, all.start!.conversationId));
+    expect(thread[1]!.message.retrieval!.allProjects).toBe(true);
+    // Word search follows the same scope.
+    const hybrid = parseConfig({ ...baseEnv, RAG_HYBRID_ENABLED: "true", RAG_MIN_SIMILARITY: "0.999", RAG_EVIDENCE_MIN_SIMILARITY: "0.999" });
+    const exact = "refund window annual plans thirty days";
+    expect((await ask(t, exact, { config: hybrid })).done!.sources.map((s) => s.documentId)).toEqual([here.id]);
+    expect(new Set((await ask(t, exact, { config: hybrid }, { allProjects: true })).done!.sources.map((s) => s.documentId))).toEqual(new Set([here.id, there.id]));
   });
 
   it("moves a document with its index and summary to another project, in one step", async () => {

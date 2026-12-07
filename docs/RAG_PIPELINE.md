@@ -198,6 +198,10 @@ Order of operations for one question:
 
 Defaults: `RAG_TOP_K = 12`.
 
+### 7.0 Searching every project
+
+A signed-in question may set `allProjects: true` (`POST /api/v1/chat`). Retrieval then drops the workspace predicate and keeps the organization predicate, in both the vector and the word query; row-level security enforces the organization independently. Every member may already open all projects of their organization, so this widens nothing a member could not read. The conversation and its messages stay in the workspace the question was asked from, and the stored trace has `allProjects: true`. The demo endpoint ignores the flag.
+
 ### 7.1 Optional hybrid retrieval
 
 Disabled by default (`RAG_HYBRID_ENABLED=false`). When enabled, a word query for the new question runs next to the vector query, with the same tenant, workspace and document scope inside the SQL statement, and the two rankings are fused with reciprocal rank fusion (`k = 60`). Code: `packages/ai/src/rag/lexical.ts`, `searchChunksByWords` in `packages/database/src/retrieval.ts`.

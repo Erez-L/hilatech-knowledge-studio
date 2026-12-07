@@ -234,7 +234,7 @@ export function createApi(scope: Scope) {
 
   /** Asks a question and yields the server's events as they arrive. */
   async *ask(
-    input: { question: string; conversationId?: string; locale: "he" | "en"; documentIds?: string[] },
+    input: { question: string; conversationId?: string; locale: "he" | "en"; documentIds?: string[]; allProjects?: boolean },
     signal: AbortSignal,
   ): AsyncGenerator<ChatEvent> {
     const response = await fetch(`${base}/chat`, {

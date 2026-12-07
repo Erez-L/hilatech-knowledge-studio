@@ -395,7 +395,7 @@
       "note": "The highlighted passage is quoted from the document. The answer in the conversation is a summary of it.",
       "previous": "Previous page",
       "next": "Next page",
-      "movedNote": "This document has moved to the project “{project}”. The citation opens it from there."
+      "movedNote": "This document is in the project “{project}”, not the one open now. The citation opens it from there."
     },
     "library": {
       "title": "Library",
@@ -564,7 +564,9 @@
       "some": "{count} of {total} documents",
       "legend": "Documents to answer from",
       "help": "Tick documents to answer only from them. With none ticked, the whole project is used.",
-      "clear": "Whole project"
+      "clear": "Whole project",
+      "allProjects": "Search all {count} projects of the organization",
+      "allProjectsHelp": "The answer will draw on documents from every project. The conversation is saved in the current project, and a source from another project says which project it is in when you open it."
     },
     "study": {
       "title": "Highlights and summary",

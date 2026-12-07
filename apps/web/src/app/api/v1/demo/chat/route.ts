@@ -41,5 +41,5 @@ export const POST = route(async ({ request, requestId }) => {
     throw new AppError("budget_exceeded", "The demo has reached its daily limit. It resets at midnight UTC");
   }
 
-  return chatEventStream(services, ctx.tenant, { demoSessionId: ctx.demoSessionId }, parsed.data, requestId, request.signal);
+  return chatEventStream(services, ctx.tenant, { demoSessionId: ctx.demoSessionId }, { ...parsed.data, allProjects: false }, requestId, request.signal);
 });

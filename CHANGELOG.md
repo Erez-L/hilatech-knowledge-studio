@@ -7,6 +7,7 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 ### Added
 
 - Hybrid search, off by default (`RAG_HYBRID_ENABLED=true` turns it on): a word search for the question's own words runs next to the vector search and the two rankings are fused. It helps with exact tokens such as numbers, codes and names; it is weak for Hebrew prose. Its effect on answer quality has not been measured with the live provider.
+- A question can search every project of the organization: a checkbox above the question box, shown when the organization has more than one project. The conversation stays in the current project, and a source from another project says which project it is in when opened.
 - Database migration `0008_chunk_word_search_index.sql` (a function and an index; no data changes).
 
 ### Changed

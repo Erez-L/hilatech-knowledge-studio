@@ -73,6 +73,12 @@ export type AskInput = {
   signal?: AbortSignal;
   /** Answer only from these documents of the workspace. Absent or empty: the whole workspace. */
   documentIds?: string[];
+  /**
+   * Search every project of the organization instead of the conversation's own. The conversation
+   * and its messages still belong to the caller's workspace. Every member may open all of the
+   * organization's projects, so this widens nothing a member could not already read.
+   */
+  allProjects?: boolean;
 };
 
 const MAX_QUESTION_CHARS = 2000;
@@ -203,7 +209,7 @@ async function* answerWithinBudget(
         ...usageBase, kind: "query_embedding", provider: embeddings.descriptor.provider,
         modelId: embeddings.descriptor.modelId, providerKind: embeddings.descriptor.kind, units: contextVector ? 2 : 1,
       });
-      const search = { embeddingIndexId: index.id, topK: config.RAG_TOP_K, documentIds: input.documentIds };
+      const search = { embeddingIndexId: index.id, topK: config.RAG_TOP_K, documentIds: input.documentIds, allWorkspaces: input.allProjects === true };
       const primary = await searchChunks(tx, ctx, { ...search, queryVector: queryVector! });
       // A question that finds good evidence by itself keeps its own passages first (a new subject).
       const standsAlone = (primary[0]?.similarity ?? -1) >= config.RAG_EVIDENCE_MIN_SIMILARITY;
@@ -234,6 +240,7 @@ async function* answerWithinBudget(
     topK: config.RAG_TOP_K,
     minSimilarity: config.RAG_MIN_SIMILARITY,
     evidenceMinSimilarity: config.RAG_EVIDENCE_MIN_SIMILARITY,
+    ...(input.allProjects ? { allProjects: true as const } : {}),
     ...(config.RAG_HYBRID_ENABLED ? { hybrid: true as const } : {}),
     candidates: candidates.map((c) => ({
       chunkId: c.chunkId, label: labelOf.get(c.chunkId) ?? null, similarity: Number(c.similarity.toFixed(4)),

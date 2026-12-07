@@ -245,6 +245,8 @@ export type RetrievalTrace = {
   topK: number;
   minSimilarity: number;
   evidenceMinSimilarity: number;
+  /** Present when the question searched every project of the organization, not only its own. */
+  allProjects?: true;
   /** Present when word search ran next to vector search. */
   hybrid?: true;
   /** `lexical` says a passage was found by words: every meaningful word of the question, or some. */
