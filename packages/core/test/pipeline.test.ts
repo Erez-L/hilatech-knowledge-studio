@@ -115,7 +115,7 @@ async function upload(ctx: TenantContext & { userId: string }, filename: string,
   return waitFor(ctx, doc.id);
 }
 
-async function ask(ctx: TenantContext & { userId: string }, question: string, overrides: Partial<Services> = {}, extra: { signal?: AbortSignal; conversationId?: string; documentIds?: string[] } = {}) {
+async function ask(ctx: TenantContext & { userId: string }, question: string, overrides: Partial<Services> = {}, extra: { signal?: AbortSignal; conversationId?: string; documentIds?: string[]; allProjects?: boolean } = {}) {
   const events: AnswerEvent[] = [];
   for await (const event of answerQuestion({ ...services, ...overrides }, ctx, { userId: ctx.userId }, { question, locale: "en", correlationId: randomUUID(), ...extra })) {
     events.push(event);
@@ -325,6 +325,29 @@ describe("question → retrieval → grounded answer", () => {
     expect(done!.answerStatus).toBe("answered");
     expect(done!.sources[0]!.documentTitle).toBe("Remote work policy he");
     expect(text).toContain("עד שלושה ימים בשבוע");
+  });
+
+  it("with word search on, answers from a passage that holds the question's exact words even when the vectors do not reach the threshold", async () => {
+    const t = await tenant("hybrid");
+    await upload(t, "orders.txt", new TextEncoder().encode("Order ZX-4471 was shipped on the fourth of May and signed for by the front desk."));
+    // Thresholds no vector can reach here, so only word search can supply evidence.
+    const strict = { RAG_MIN_SIMILARITY: "0.999", RAG_EVIDENCE_MIN_SIMILARITY: "0.999" };
+    const hybrid = parseConfig({ ...baseEnv, ...strict, RAG_HYBRID_ENABLED: "true" });
+    const question = "Where is order ZX-4471?";
+    const off = await ask(t, question, { config: parseConfig({ ...baseEnv, ...strict }) });
+    expect(off.done).toMatchObject({ answerStatus: "insufficient_evidence", sources: [] });
+
+    const on = await ask(t, question, { config: hybrid });
+    expect(on.done!.answerStatus).toBe("answered");
+    expect(on.done!.sources[0]!.label).toBe("S1");
+    expect(on.done!.sources[0]!.excerpt).toContain("ZX-4471");
+    const thread = await withTenant(database.db, t.organizationId, (tx) => listMessages(tx, t, on.start!.conversationId));
+    const trace = thread[1]!.message.retrieval!;
+    expect(trace.hybrid).toBe(true);
+    expect(trace.candidates.find((c) => c.label === "S1")).toMatchObject({ lexical: "all" });
+    // A passage that holds only some of the words is not evidence by itself; neither is another organization's passage.
+    expect((await ask(t, "Where is order ZX-9999?", { config: hybrid })).done).toMatchObject({ answerStatus: "insufficient_evidence", sources: [] });
+    expect((await ask(b, question, { config: hybrid })).done).toMatchObject({ answerStatus: "insufficient_evidence", sources: [] });
   });
 
   it("says there is not enough evidence, without calling the model or citing anything", async () => {
@@ -588,6 +611,29 @@ describe("projects and question scope", () => {
     expect(await withTenant(database.db, b.organizationId, (tx) => renameProject(tx, t.organizationId, halacha!.id, "x"))).toBeNull();
   });
 
+  it("answers from every project of the organization when asked to, and never from another organization", async () => {
+    const t = await tenant("scope-all");
+    const second = await withTenant(database.db, t.organizationId, (tx) => createProject(tx, t.organizationId, "Second project"));
+    const inSecond = { ...t, workspaceId: second!.id };
+    const here = await upload(t, "alpha-policy.txt", text("Alpha policy"));
+    const there = await upload(inSecond, "beta-policy.txt", text("Beta policy"));
+    await upload(a, "gamma-policy.txt", text("Gamma policy")); // another organization
+    const question = "What is the refund window for annual plans?";
+
+    const one = await ask(t, question);
+    expect(one.done!.sources.map((s) => s.documentId)).toEqual([here.id]);
+    const all = await ask(t, question, {}, { allProjects: true });
+    expect(new Set(all.done!.sources.map((s) => s.documentId))).toEqual(new Set([here.id, there.id]));
+    // The trace records the wider search.
+    const thread = await withTenant(database.db, t.organizationId, (tx) => listMessages(tx, t, all.start!.conversationId));
+    expect(thread[1]!.message.retrieval!.allProjects).toBe(true);
+    // Word search follows the same scope.
+    const hybrid = parseConfig({ ...baseEnv, RAG_HYBRID_ENABLED: "true", RAG_MIN_SIMILARITY: "0.999", RAG_EVIDENCE_MIN_SIMILARITY: "0.999" });
+    const exact = "refund window annual plans thirty days";
+    expect((await ask(t, exact, { config: hybrid })).done!.sources.map((s) => s.documentId)).toEqual([here.id]);
+    expect(new Set((await ask(t, exact, { config: hybrid }, { allProjects: true })).done!.sources.map((s) => s.documentId))).toEqual(new Set([here.id, there.id]));
+  });
+
   it("moves a document with its index and summary to another project, in one step", async () => {
     const t = await tenant("scope-move");
     const news = await withTenant(database.db, t.organizationId, (tx) => createProject(tx, t.organizationId, "News"));
@@ -639,47 +685,78 @@ describe("document summary", () => {
     };
     return { model, seen };
   };
-  const good = () => JSON.stringify({
-    overview: "Refund rules.",
+  const first = "The refund window for annual plans is thirty days from the purchase date.";
+  const draftOf = (overview = "Refund rules.") => JSON.stringify({
+    overview,
     points: [
-      { text: "Thirty-day window.", quotes: [{ p: "P1", q: "refund window for annual plans is thirty days" }] },
-      { text: "Made up.", quotes: [{ p: "P1", q: "refunds are always granted without question" }] },
+      { text: "Thirty-day window.", s: [1] },
+      { text: "Made up.", s: [7] }, // the document has two sentences
+      { text: "Late requests need a team lead.", s: [2] },
     ],
   });
+  /** Answers the summary call with `draft` and the checking call with `verdict`. */
+  const good = (verdict: unknown = { points: [{ n: 1, ok: true }, { n: 2, ok: true }], overview: true }, draft = draftOf()) =>
+    (user: string) => (user.startsWith("<summary>") ? (typeof verdict === "string" ? verdict : JSON.stringify(verdict)) : draft);
+  const summarize = (model: ChatModelProvider, ctx: TenantContext & { userId: string }, documentId: string) =>
+    summarizeDocument({ ...services, chat: model }, ctx, { documentId, locale: "en", userId: ctx.userId, correlationId: randomUUID() });
 
-  it("saves a summary whose highlights point into the document's own text, and counts it as its own usage", async () => {
+  it("saves a summary whose highlights are the document's own sentences, and counts it as its own usage", async () => {
     const t = await tenant("summary-ok");
     const document = await upload(t, "refund-rules.txt", new TextEncoder().encode(body));
-    const { model, seen } = scripted(good);
+    const { model, seen } = scripted(good());
     const before = await used(t);
-    const summary = await summarizeDocument({ ...services, chat: model }, t, { documentId: document.id, locale: "en", userId: t.userId, correlationId: randomUUID() });
-    expect(seen[0]).toContain("thirty days from the purchase date"); // the whole document was sent, not a selection
-    expect(summary.content.points).toHaveLength(1);
+    const summary = await summarize(model, t, document.id);
+    expect(seen).toHaveLength(2); // the summary, then the check
+    expect(seen[0]).toContain(`[1] ${first}`); // the whole document was sent, numbered, not a selection
+    expect(seen[0]).toContain("[2] Requests after that are declined");
+    // The check reads each point next to its own sentences only.
+    expect(seen[1]).toContain(`<claim>Thirty-day window.</claim>\n<evidence>${first}</evidence>`);
+    expect(seen[1]).not.toContain("Made up.");
+    expect(summary.content.points.map((p) => p.text)).toEqual(["Thirty-day window.", "Late requests need a team lead."]);
     expect(summary.content).toMatchObject({ rejectedQuotes: 1, rejectedPoints: 1 });
     const chunks = await withTenant(database.db, t.organizationId, (tx) => listDocumentChunks(tx, t, document.id));
     const highlight = summary.content.points[0]!.highlights[0]!;
-    expect(chunks.find((c) => c.id === highlight.chunkId)!.text.slice(highlight.start, highlight.end)).toBe("refund window for annual plans is thirty days");
-    expect((await used(t)).outputTokens - before.outputTokens).toBe(80);
+    expect(chunks.find((c) => c.id === highlight.chunkId)!.text.slice(highlight.start, highlight.end)).toBe(first);
+    expect((await used(t)).outputTokens - before.outputTokens).toBe(160); // both calls are counted
     const usage = await withTenant(database.db, t.organizationId, (tx) => usageSince(tx, t.organizationId, new Date(Date.now() - 60_000)));
     expect(usage.questions).toBe(0); // a summary is not a question
     expect((await readSummary(services, t, document.id, "en"))!.content.overview).toBe("Refund rules.");
     expect(await readSummary(services, t, document.id, "he")).toBeNull();
     expect(await readSummary(services, b, document.id, "en")).toBeNull(); // another organization
     // Regenerating replaces it; deleting the document removes it.
-    await summarizeDocument({ ...services, chat: scripted(() => good().replace("Refund rules.", "Second version.")).model }, t, { documentId: document.id, locale: "en", userId: t.userId, correlationId: randomUUID() });
+    await summarize(scripted(good(undefined, draftOf("Second version."))).model, t, document.id);
     expect((await readSummary(services, t, document.id, "en"))!.content.overview).toBe("Second version.");
     await deleteDocument(services, t, { kind: "user", userId: t.userId }, document.id, randomUUID());
     expect(await readSummary(services, t, document.id, "en")).toBeNull();
   });
 
-  it("refuses rather than saving when nothing can be verified, the document is too long, or it is not the caller's", async () => {
+  it("drops a point the check does not confirm, and replaces an overview it does not confirm", async () => {
+    const t = await tenant("summary-check");
+    const document = await upload(t, "refund-rules.txt", new TextEncoder().encode(body));
+    // The second kept point is not confirmed (it is not even mentioned), and neither is the overview.
+    const summary = await summarize(scripted(good({ points: [{ n: 1, ok: true }], overview: false })).model, t, document.id);
+    expect(summary.content.points.map((p) => p.text)).toEqual(["Thirty-day window."]);
+    expect(summary.content).toMatchObject({ overview: "Thirty-day window.", rejectedQuotes: 1, rejectedPoints: 2 });
+  });
+
+  it("saves nothing when the check cannot be read or confirms no point", async () => {
+    const t = await tenant("summary-unchecked");
+    const document = await upload(t, "refund-rules.txt", new TextEncoder().encode(body));
+    expect(await codeOf(summarize(scripted(good("I think it is fine.")).model, t, document.id))).toBe("provider_error");
+    expect(await codeOf(summarize(scripted(good({ points: [{ n: 1, ok: false }, { n: 2, ok: false }], overview: true })).model, t, document.id))).toBe("provider_error");
+    expect(await readSummary(services, t, document.id, "en")).toBeNull();
+  });
+
+  it("refuses rather than saving when nothing points at the document, the document is too long, or it is not the caller's", async () => {
     const t = await tenant("summary-refuse");
     const document = await upload(t, "refund-rules.txt", new TextEncoder().encode(body));
     const run = (custom: Services, ctx: TenantContext = t) => codeOf(summarizeDocument(custom, ctx, { documentId: document.id, locale: "en", userId: null, correlationId: randomUUID() }));
     expect(await run({ ...services, chat: scripted(() => "Sorry, no.").model })).toBe("provider_error");
-    expect(await run({ ...services, chat: scripted(() => JSON.stringify({ overview: "x", points: [{ text: "y", quotes: [{ p: "P1", q: "words that are nowhere in the text" }] }] })).model })).toBe("provider_error");
+    const invented = scripted(() => JSON.stringify({ overview: "x", points: [{ text: "y", s: [40] }] }));
+    expect(await run({ ...services, chat: invented.model })).toBe("provider_error");
+    expect(invented.seen).toHaveLength(1); // nothing to check, so no second call
     expect(await readSummary(services, t, document.id, "en")).toBeNull();
-    const never = scripted(good);
+    const never = scripted(good());
     expect(await run({ ...withConfig({ SUMMARY_MAX_INPUT_TOKENS: "1000" }), chat: never.model })).toBe("payload_too_large");
     expect(await run({ ...services, chat: never.model }, b)).toBe("not_found");
     expect(await run({ ...services, chat: null })).toBe("provider_not_configured");

@@ -74,12 +74,12 @@ export function HowItWorks() {
 
   return (
     <section id="how-it-works" className="page-container py-(--space-section)">
-      <h2 className="type-h2 max-w-[22ch]">{t("title")}</h2>
-      <ol className="mt-14 grid gap-y-14 lg:grid-cols-3">
+      <h2 data-reveal className="type-h2 max-w-[22ch]">{t("title")}</h2>
+      <ol data-reveal="stagger" className="mt-14 grid gap-y-14 lg:grid-cols-3">
         {steps.map((step, index) => (
           <li
             key={step.key}
-            className="flex min-w-0 flex-col border-t border-foreground pt-5 lg:border-s lg:border-t lg:border-s-border lg:px-8 lg:first:border-s-0 lg:first:ps-0 lg:last:pe-0"
+            className="step-line flex min-w-0 flex-col border-t border-foreground pt-5 lg:border-s lg:border-t lg:border-s-border lg:px-8 lg:first:border-s-0 lg:first:ps-0 lg:last:pe-0"
           >
             <span className="type-meta text-tertiary" aria-hidden>
               {String(index + 1).padStart(2, "0")}

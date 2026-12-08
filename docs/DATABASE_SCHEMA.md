@@ -268,13 +268,13 @@ Tenant: `organization_id`, `workspace_id` (denormalized).
 | `section_path` | `text[] NULL` | Heading trail, for example `{"Refunds","Eligibility"}` |
 | `text` | `text NOT NULL` | Evidence text shown to users (normalized for display) |
 | `search_text` | `text NOT NULL` | Text normalized for lexical search (see `RAG_PIPELINE.md` section 4) |
-| `fts` | `tsvector GENERATED ALWAYS AS (to_tsvector('simple', search_text)) STORED` | Optional hybrid retrieval |
+| `fts` | `tsvector GENERATED ALWAYS AS (to_tsvector('simple', search_text)) STORED` | Not used. Hybrid retrieval indexes `hks_words(search_text)` instead, see Indexes |
 | `char_count` | `integer NOT NULL` | |
 | `token_estimate` | `integer NOT NULL` | Heuristic, used for context budgeting |
 | `chunking_version` | `text NOT NULL` | Identifies chunker algorithm and parameters, for example `v1:1200/1800/200` |
 | `created_at` | `timestamptz NOT NULL` | |
 
-Indexes: `UNIQUE (document_id, chunk_index)`; `UNIQUE (id, organization_id)`; `(organization_id, workspace_id)`; GIN on `fts` (created only when hybrid retrieval is enabled).
+Indexes: `UNIQUE (document_id, chunk_index)`; `UNIQUE (id, organization_id)`; `(organization_id, workspace_id)`; GIN on `hks_words(search_text)` for hybrid retrieval (migration `0008`; `hks_words` turns ASCII punctuation into spaces before `to_tsvector('simple', …)`).
 
 ### 3.8 `embedding_indexes`
 

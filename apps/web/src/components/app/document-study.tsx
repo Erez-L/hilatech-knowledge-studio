@@ -147,11 +147,11 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
             {summary ? (
               <>
                 {summary.pipelineMode === "sample" ? <p className="mt-3 text-label font-semibold text-tertiary">{t("sample")}</p> : null}
-                {/* The overview is the model's own wording; unlike the points, nothing ties it to the text. */}
+                {/* The overview is the model's own wording. Since the second reading it is confirmed against the points' sentences; older summaries were not. */}
                 <section aria-labelledby="summary-overview" className="mt-3 rounded-control border border-dashed border-border p-3">
                   <h3 id="summary-overview" className="text-label font-semibold text-tertiary">{t("overviewLabel")}</h3>
                   <p className="mt-1.5 text-small leading-relaxed" dir="auto">{summary.content.overview}</p>
-                  <p className="mt-2 text-label leading-relaxed text-tertiary">{t("overviewUnverified")}</p>
+                  <p className="mt-2 text-label leading-relaxed text-tertiary">{t(summary.content.checked ? "overviewChecked" : "overviewUnverified")}</p>
                 </section>
                 <ol className="mt-4 flex flex-col gap-1.5">
                   {summary.content.points.map((point, index) => (
@@ -178,7 +178,7 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
                   </p>
                 ) : null}
                 <p className="mt-4 text-label leading-relaxed text-tertiary">
-                  {t("note")}
+                  {t(summary.content.checked ? "noteChecked" : "note")}
                   {summary.content.rejectedQuotes > 0 ? ` ${t("rejected", { count: summary.content.rejectedQuotes })}` : ""}
                 </p>
               </>

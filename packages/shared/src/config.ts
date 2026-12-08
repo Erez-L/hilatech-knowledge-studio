@@ -45,6 +45,8 @@ const schema = z.object({
   CHUNK_MAX_CHARS: int(1800, 300),
   CHUNK_OVERLAP_CHARS: int(200, 0),
   RAG_TOP_K: int(12, 1),
+  /** Word search next to vector search. Off until measured on real documents. */
+  RAG_HYBRID_ENABLED: bool,
   RAG_MAX_CONTEXT_CHUNKS: int(6, 1),
   // Earlier question/answer pairs of a conversation used to understand a follow-up question
   // (a second search query and a short transcript for the model; no extra model call). 0 turns it off.

@@ -10,6 +10,8 @@ export const chatRequestSchema = z.object({
   locale: z.enum(["he", "en"]),
   // Narrow the question to chosen documents of the active project.
   documentIds: z.array(z.uuid()).max(50).optional(),
+  // Search every project of the organization instead of the active one.
+  allProjects: z.boolean().optional(),
 });
 
 export async function assertDailyQuestionLimit(services: Services, ctx: TenantContext, limit: number) {

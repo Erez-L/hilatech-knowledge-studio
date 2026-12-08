@@ -245,7 +245,12 @@ export type RetrievalTrace = {
   topK: number;
   minSimilarity: number;
   evidenceMinSimilarity: number;
-  candidates: { chunkId: string; label: string | null; similarity: number }[];
+  /** Present when the question searched every project of the organization, not only its own. */
+  allProjects?: true;
+  /** Present when word search ran next to vector search. */
+  hybrid?: true;
+  /** `lexical` says a passage was found by words: every meaningful word of the question, or some. */
+  candidates: { chunkId: string; label: string | null; similarity: number; lexical?: "all" | "some" }[];
 };
 
 export const messages = pgTable("messages", {
@@ -303,6 +308,8 @@ export type StoredSummary = {
   points: { text: string; highlights: { chunkId: string; start: number; end: number }[] }[];
   rejectedQuotes: number;
   rejectedPoints: number;
+  /** True when a second reading confirmed every kept point and the overview. Absent on summaries saved before that check existed. */
+  checked?: boolean;
 };
 
 export const documentSummaries = pgTable("document_summaries", {

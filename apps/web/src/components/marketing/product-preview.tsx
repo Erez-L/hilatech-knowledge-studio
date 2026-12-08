@@ -31,9 +31,9 @@ export function ProductPreview() {
   const [selected, setSelected] = useState<Record<string, string>>({});
 
   return (
-    <section id="product" className="bg-stage text-on-stage">
+    <section id="product" data-spotlight className="bg-stage text-on-stage">
       <div className="page-container py-(--space-section)">
-        <div className="grid gap-6 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] wide:items-end">
+        <div data-reveal="stagger" className="grid gap-6 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] wide:items-end">
           <h2 className="type-h2 max-w-[18ch]">{t("title")}</h2>
           <p className="type-lead max-w-[36rem] text-on-stage-muted!">{t("body")}</p>
         </div>
@@ -43,7 +43,7 @@ export function ProductPreview() {
           onValueChange={setConversationId}
           dir={directionOf(locale)}
           orientation="vertical"
-          className="mt-12 grid overflow-hidden rounded-stage border border-stage-border bg-background text-foreground shadow-float lg:grid-cols-[17rem_minmax(0,1fr)] wide:grid-cols-[18rem_minmax(0,1fr)_minmax(0,24rem)]"
+          className="stage-in mt-12 grid overflow-hidden rounded-stage border border-stage-border bg-background text-foreground shadow-float lg:grid-cols-[17rem_minmax(0,1fr)] wide:grid-cols-[18rem_minmax(0,1fr)_minmax(0,24rem)]"
         >
           {/* Questions and library */}
           <div className="flex flex-col gap-6 border-b border-border bg-sunken p-4 sm:p-5 lg:border-e lg:border-b-0">

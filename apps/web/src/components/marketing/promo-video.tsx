@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 export function PromoVideo() {
   const t = useTranslations("promo");
   return (
-    <section id="video" className="page-container pb-(--space-section)">
+    <section id="video" data-reveal className="page-container pb-(--space-section)">
       <h2 className="type-h2 max-w-[22ch]">{t("title")}</h2>
       <p className="type-lead mt-4 max-w-[40rem]">{t("body")}</p>
       <video

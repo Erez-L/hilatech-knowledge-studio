@@ -37,6 +37,7 @@ export async function extractDocument(
  * Without one, a PDF that is all scans is reported as unsupported instead of indexed as empty.
  * Right-to-left reading order: verified for the Hebrew sample PDFs in this repository
  * (scripts/check-samples.ts). Hebrew PDFs from other producers are not verified.
+ * A two-column page stored row by row is put back in column order (see orderColumns).
  */
 async function extractPdf(bytes: Uint8Array, limits: ExtractionLimits, scanned?: ScannedPageReading): Promise<ExtractedDocument> {
   const { getDocumentProxy } = await loadPdfLibrary();
@@ -49,7 +50,7 @@ async function extractPdf(bytes: Uint8Array, limits: ExtractionLimits, scanned?:
     pages = [];
     for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
       const content = await (await pdf.getPage(pageNumber)).getTextContent();
-      pages.push(joinTextItems(content.items.flatMap((item) => ("str" in item ? [item] : []))));
+      pages.push(joinTextItems(orderColumns(content.items.flatMap((item) => ("str" in item ? [item] : [])))));
     }
   } catch (error) {
     if (isAppError(error)) throw error;
@@ -147,6 +148,104 @@ export function joinTextItems(items: PdfTextItem[]): string {
       previous = { left: x, right: x + item.width, y, size };
     }
   }
+  return out;
+}
+
+/** Each column must hold at least this many printed lines before a page is treated as two columns. */
+const COLUMN_MIN_LINES = 6;
+
+/**
+ * Puts the items of a two-column page in reading order when the PDF stores them row by row.
+ *
+ * Some producers write a two-column page across: the first line of one column, the first line of
+ * the other, the second line of the first, and so on. Read in that order the two columns are
+ * woven into each other and no sentence survives. This finds the empty vertical band between the
+ * columns and returns the items one column after the other: the right column first on a page that
+ * is mostly Hebrew or Arabic, the left one first otherwise. An item that crosses the band (a
+ * title, a full-width paragraph) stays where it is and separates what is above it from what is below.
+ *
+ * It is deliberately hard to trigger, because reordering a page that is not two columns of prose
+ * would damage it. All of these must hold, otherwise the items are returned unchanged:
+ * - an empty band at least one font size wide, in the middle half of the text area;
+ * - at least COLUMN_MIN_LINES lines on each side;
+ * - the lines on each side are prose-wide (a table of short cells is left alone);
+ * - the stored order really jumps between the sides again and again (a page already stored column
+ *   by column is left alone).
+ */
+export function orderColumns<T extends PdfTextItem>(items: T[]): T[] {
+  const boxes = items.flatMap((item, index) => {
+    const [, , c = 0, d = 0, x = 0, y = 0] = item.transform;
+    return item.str.trim().length > 0 ? [{ index, left: x, right: x + item.width, y, size: Math.hypot(c, d) || item.height || 1 }] : [];
+  });
+  if (boxes.length < COLUMN_MIN_LINES * 2) return items;
+  const sizes = boxes.map((box) => box.size).sort((p, q) => p - q);
+  const size = sizes[Math.floor(sizes.length / 2)]!;
+  const pageLeft = Math.min(...boxes.map((box) => box.left));
+  const pageRight = Math.max(...boxes.map((box) => box.right));
+  const width = pageRight - pageLeft;
+  if (width < size * 20) return items;
+
+  // The widest band in the middle half that almost no item crosses or enters.
+  const edges = [...new Set(boxes.flatMap((box) => [box.left, box.right]))]
+    .filter((edge) => edge > pageLeft + width * 0.25 && edge < pageRight - width * 0.25)
+    .sort((p, q) => p - q);
+  let band: { from: number; to: number } | null = null;
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const from = edges[i]!;
+    const to = edges[i + 1]!;
+    if (to - from < size || (band && to - from <= band.to - band.from)) continue;
+    const inside = boxes.filter((box) => box.left < to - 0.5 && box.right > from + 0.5).length;
+    // A few items may cross it: titles and full-width paragraphs.
+    if (inside <= Math.max(2, boxes.length * 0.05)) band = { from, to };
+  }
+  if (!band) return items;
+  const middle = (band.from + band.to) / 2;
+  const sideOf = (box: (typeof boxes)[number]): "across" | "left" | "right" => (box.left < band.to - 0.5 && box.right > band.from + 0.5 ? "across" : box.right <= middle ? "left" : "right");
+
+  // Each side must look like a column of prose: enough lines, and lines that fill most of the column.
+  for (const side of ["left", "right"] as const) {
+    const lines = new Map<number, { left: number; right: number }>();
+    for (const box of boxes.filter((b) => sideOf(b) === side)) {
+      const key = Math.round(box.y / (size * 0.5));
+      const line = lines.get(key) ?? lines.get(key - 1) ?? lines.get(key + 1);
+      if (line) Object.assign(line, { left: Math.min(line.left, box.left), right: Math.max(line.right, box.right) });
+      else lines.set(key, { left: box.left, right: box.right });
+    }
+    if (lines.size < COLUMN_MIN_LINES) return items;
+    const column = side === "left" ? band.from - pageLeft : pageRight - band.to;
+    const widths = [...lines.values()].map((line) => line.right - line.left).sort((p, q) => p - q);
+    if (widths[Math.floor(widths.length / 2)]! < column * 0.6) return items;
+  }
+
+  // Stored order must really alternate between the sides.
+  const sequence = boxes.map(sideOf).filter((side) => side !== "across");
+  const jumps = sequence.filter((side, i) => i > 0 && side !== sequence[i - 1]).length;
+  if (jumps < COLUMN_MIN_LINES) return items;
+
+  const letters = items.map((item) => item.str).join("");
+  const rightToLeft = (letters.match(/[\u0590-\u05FF\u0600-\u06FF]/g)?.length ?? 0) > (letters.match(/[A-Za-z]/g)?.length ?? 0);
+  const sides = new Map(boxes.map((box) => [box.index, sideOf(box)]));
+  const out: T[] = [];
+  let first: T[] = [];
+  let second: T[] = [];
+  let last: "left" | "right" = rightToLeft ? "right" : "left";
+  const flush = () => {
+    out.push(...first, ...second);
+    first = [];
+    second = [];
+  };
+  items.forEach((item, index) => {
+    // An item with no ink (a space, an end-of-line marker) travels with the item before it.
+    const side = sides.get(index) ?? last;
+    if (side === "across") {
+      flush();
+      out.push(item);
+      return;
+    }
+    last = side;
+    ((side === "right") === rightToLeft ? first : second).push(item);
+  });
+  flush();
   return out;
 }
 

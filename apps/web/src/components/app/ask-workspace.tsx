@@ -70,7 +70,7 @@ export function AskWorkspace() {
   const requested = useSearchParams().get("c");
   const reduceMotion = useReducedMotion();
   const inlineEvidence = useMediaQuery("(min-width: 48rem)");
-  const { api, scope, homePath, me, conversations, refreshConversations, handleAuthError } = useApp();
+  const { api, scope, homePath, me, conversations, refreshConversations, handleAuthError, projects } = useApp();
 
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -79,6 +79,10 @@ export function AskWorkspace() {
   const [documents, setDocuments] = useState<DocumentView[] | null>(null);
   // Documents the next question is limited to; empty means the whole project.
   const [scopeIds, setScopeIds] = useState<string[]>([]);
+  // Search every project of the organization for the next question, not only the active one.
+  const [allProjects, setAllProjects] = useState(false);
+  const canSearchAllProjects = scope === "app" && (projects?.length ?? 0) > 1;
+  const searchAllProjects = canSearchAllProjects && allProjects;
   const [usage, setUsage] = useState<{ used: number; limit: number } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -177,7 +181,7 @@ export function AskWorkspace() {
 
     try {
       for await (const event of api.ask(
-        { question, conversationId: conversationId ?? undefined, locale, documentIds: scopeIds.length ? scopeIds.slice(0, 50) : undefined },
+        { question, conversationId: conversationId ?? undefined, locale, ...(searchAllProjects ? { allProjects: true } : { documentIds: scopeIds.length ? scopeIds.slice(0, 50) : undefined }) },
         controller.signal,
       )) {
         if (event.type === "start") {
@@ -325,7 +329,22 @@ export function AskWorkspace() {
         </div>
 
         <div className="shrink-0 px-4 pt-2 pb-4 sm:px-8 md:pb-3">
-          {scope === "app" && documents ? <QuestionScope documents={documents} selected={scopeIds} onChange={setScopeIds} disabled={busy} /> : null}
+          {canSearchAllProjects ? (
+            <div className="mx-auto mb-2 w-full max-w-[46rem]">
+              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2.5 text-label font-semibold text-secondary">
+                <input
+                  type="checkbox"
+                  checked={allProjects}
+                  disabled={busy}
+                  onChange={(event) => setAllProjects(event.target.checked)}
+                  className="size-4 shrink-0 accent-current"
+                />
+                {t("scope.allProjects", { count: projects?.length ?? 0 })}
+              </label>
+              {searchAllProjects ? <p className="text-label leading-relaxed text-tertiary">{t("scope.allProjectsHelp")}</p> : null}
+            </div>
+          ) : null}
+          {scope === "app" && documents && !searchAllProjects ? <QuestionScope documents={documents} selected={scopeIds} onChange={setScopeIds} disabled={busy} /> : null}
           <ChatComposer
             busy={busy}
             onSend={send}

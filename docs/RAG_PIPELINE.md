@@ -95,6 +95,13 @@ Before the file reaches the DOCX parser, the worker reads the ZIP central direct
 
 PDF text is stored in drawing order, which for right-to-left text is not always logical reading order. pdf.js-based extraction can return Hebrew runs reversed or with mixed-direction fragments out of order, depending on how the PDF was produced. This is a known class of problem and is **unverified** for the chosen library. The ingestion test set must include Hebrew PDFs exported from Word, from Google Docs and from a browser print. If logical order is not reliable, options are a different extractor or a bidirectional reordering pass; the decision is deferred until measured.
 
+Two things are handled today (`joinTextItems` and `orderColumns` in `packages/ai/src/extraction/extract.ts`):
+
+- **Missing spaces.** Producers that draw each word as its own item leave the space out. A space is added between two items on one line when the gap between them is wider than 15% of the font size.
+- **Two columns stored row by row.** When a page has an empty vertical band in its middle half, at least six prose-wide lines on each side, and a stored order that keeps jumping between the sides, its items are regrouped column by column: the right column first on a mostly Hebrew or Arabic page, the left one otherwise. A full-width item (a title) stays in place and separates what is above from what is below. Tables of short cells, pages already stored column by column and single-column pages are left unchanged. Three or more columns are not handled.
+
+Both are checked with written-for-test items and with generated PDFs, not with a broad set of real-world Hebrew PDFs. Rashi-script and other decorative fonts whose text layer is wrong are a separate problem (section 3 on scanned pages and `looksLikeBrokenFontText`).
+
 ## 4. Text normalization
 
 Two derived texts are produced from each extracted block.
@@ -198,17 +205,29 @@ Order of operations for one question:
 
 Defaults: `RAG_TOP_K = 12`.
 
+### 7.0 Searching every project
+
+A signed-in question may set `allProjects: true` (`POST /api/v1/chat`). Retrieval then drops the workspace predicate and keeps the organization predicate, in both the vector and the word query; row-level security enforces the organization independently. Every member may already open all projects of their organization, so this widens nothing a member could not read. The conversation and its messages stay in the workspace the question was asked from, and the stored trace has `allProjects: true`. The demo endpoint ignores the flag.
+
 ### 7.1 Optional hybrid retrieval
 
-Disabled by default (`RAG_HYBRID_ENABLED=false`). When enabled, a lexical query runs alongside the vector query with the same tenant filter, and results are fused with reciprocal rank fusion (`k = 60`).
+Disabled by default (`RAG_HYBRID_ENABLED=false`). When enabled, a word query for the new question runs next to the vector query, with the same tenant, workspace and document scope inside the SQL statement, and the two rankings are fused with reciprocal rank fusion (`k = 60`). Code: `packages/ai/src/rag/lexical.ts`, `searchChunksByWords` in `packages/database/src/retrieval.ts`.
 
-Lexical search uses the generated `fts` column with the `simple` text search configuration. Limitations for Hebrew that the design accepts openly:
+How it works:
 
-- PostgreSQL ships no Hebrew stemmer or Hebrew text search configuration; the local PostgreSQL 16 installation's `tsearch_data` directory contains no Hebrew files (checked 2026-11-15). `simple` only lowercases and splits tokens.
-- Hebrew attaches prepositions, conjunctions and the definite article to the word (ב, ל, ה, ו, ש, מ, כ) and inflects heavily. A query for "החזר" will not match "וההחזרים" lexically.
-- There is no Hebrew stop-word list in `simple`.
+- The question is normalized like passage text and split into runs of letters and digits. A short list of Hebrew and English question words is dropped. Each word also matches longer words that start with it (`refund` finds `refunds`, not the reverse). A Hebrew word is also tried without up to two attached particles (ו, ה, ב, ל, מ, ש, כ).
+- Passages are indexed through `hks_words(search_text)` (migration `0008`), which turns ASCII punctuation into spaces before `to_tsvector('simple', …)`. PostgreSQL's own parser splits `INV-2041` into `inv` and `-2041`; with `hks_words` the passage and the question are split the same way.
+- Every passage found by words carries its vector similarity, so the trace reports one measure.
+- A passage that holds **every** meaningful word of the question (`lexical: "all"`) passes the similarity floor and counts as evidence even when its similarity is low. A passage that holds only some of the words changes the order but is still subject to both thresholds. The model's own refusal rule (section 9) still applies to what it is shown.
+- The stored retrieval trace has `hybrid: true` and a `lexical` field on passages found by words.
 
-Consequences: lexical search helps mainly with exact tokens — product names, codes, numbers, English terms — and is weak for Hebrew prose. `pg_trgm` similarity is a possible supplement for partial matches. Hybrid retrieval is enabled only if the evaluation shows a measurable gain; semantic search carries Hebrew retrieval, and its quality with the configured model is **unverified**.
+Limitations, stated openly:
+
+- PostgreSQL ships no Hebrew stemmer or dictionary. Removing particles on the question side helps a little; a passage word with particles or inflection ("וההחזרים") is still not found by "החזר". Semantic search carries Hebrew prose.
+- No stemming in English either: `plans` does not find `plan`.
+- The value is in exact tokens: numbers, codes, product names, rare terms.
+
+It stays off until the evaluation (section 12) shows a gain on real documents with the live provider; its effect on answer quality is **unverified**.
 
 ## 8. Prompt construction
 
@@ -348,3 +367,16 @@ All metrics are reported separately for Hebrew and English, and separately for t
 ## 13. Configuration summary
 
 `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_EVIDENCE_MIN_SIMILARITY`, `RAG_MAX_CONTEXT_CHUNKS`, `RAG_MAX_CONTEXT_CHARS`, `RAG_HISTORY_TURNS`, `RAG_MAX_QUESTION_CHARS`, `RAG_HYBRID_ENABLED`, `CHUNK_TARGET_CHARS`, `CHUNK_MAX_CHARS`, `CHUNK_OVERLAP_CHARS`, `CHUNK_MIN_CHARS`, `EMBEDDINGS_BATCH_SIZE`, `PDF_MIN_CHARS_PER_PAGE`, `UPLOAD_MAX_PAGES`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_EFFORT`. The full reference with defaults is in `DEPLOYMENT.md` section 4.
+
+## 14. Document summaries
+
+"Mark and summarize" is separate from question answering and reads the whole document, not a retrieved selection (`packages/ai/src/rag/summary.ts`, `packages/core/src/summarize.ts`).
+
+1. The document's passages are split into sentences, numbered once across the document. Text that a passage repeats from the end of the previous one (chunk overlap) is not numbered twice.
+2. First model call: the model receives the numbered sentences and returns JSON, an overview and points, where each point lists the numbers of the sentences it rests on (at most six). The model never copies text, so a highlight is always the document's own characters. A number that is not in the document is dropped; a point left with no valid number is dropped.
+3. Second model call: each remaining point is shown next to its own sentences only, and the model answers per point whether the sentences support it, and whether the overview says only what the points say.
+4. A point that is not confirmed is dropped. An overview that is not confirmed is replaced by the text of the first confirmed points. If the second reply cannot be read, or no point is confirmed, nothing is saved and the request fails (`provider_error`).
+
+Both calls are reserved against the organization's daily AI budget before the first one and recorded as summary usage, not as a question. A saved summary carries `checked: true`; summaries saved before the second call existed do not, and the interface says so.
+
+The second call is the same model reading a narrower input. It reduces unsupported points; it does not prove a summary correct, and the interface tells the reader to check the text. Summary quality on real Hebrew and English documents is **unverified** until measured with the live provider.

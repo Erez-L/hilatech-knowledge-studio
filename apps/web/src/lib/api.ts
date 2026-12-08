@@ -139,6 +139,8 @@ export type SummaryView = {
     points: { text: string; highlights: { chunkId: string; start: number; end: number }[] }[];
     rejectedQuotes: number;
     rejectedPoints: number;
+    /** Absent on summaries saved before the second reading existed. */
+    checked?: boolean;
   };
 };
 
@@ -232,7 +234,7 @@ export function createApi(scope: Scope) {
 
   /** Asks a question and yields the server's events as they arrive. */
   async *ask(
-    input: { question: string; conversationId?: string; locale: "he" | "en"; documentIds?: string[] },
+    input: { question: string; conversationId?: string; locale: "he" | "en"; documentIds?: string[]; allProjects?: boolean },
     signal: AbortSignal,
   ): AsyncGenerator<ChatEvent> {
     const response = await fetch(`${base}/chat`, {

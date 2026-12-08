@@ -19,7 +19,8 @@ export type RetrievedChunk = {
 export const EXACT_SEARCH_MAX_ROWS = 20_000;
 
 /**
- * Nearest chunks to `queryVector` within ONE workspace and ONE embedding index.
+ * Nearest chunks to `queryVector` within ONE workspace (or, with `allWorkspaces`, one
+ * organization) and ONE embedding index.
  *
  * Tenant filtering happens before ranking, never after: the candidate set is
  * the workspace's own rows. For workspaces up to EXACT_SEARCH_MAX_ROWS the
@@ -31,16 +32,19 @@ export const EXACT_SEARCH_MAX_ROWS = 20_000;
 export async function searchChunks(
   tx: Executor,
   ctx: TenantContext,
-  input: { embeddingIndexId: string; queryVector: number[]; topK: number; documentIds?: string[] },
+  input: { embeddingIndexId: string; queryVector: number[]; topK: number; documentIds?: string[]; allWorkspaces?: boolean },
 ): Promise<RetrievedChunk[]> {
+  // `allWorkspaces` widens the search from the caller's workspace to every workspace of the
+  // caller's organization. The organization filter always stays, here and in row-level security.
+  const workspace = input.allWorkspaces ? sql`` : sql` and e.workspace_id = ${ctx.workspaceId}::uuid`;
+  const chunkWorkspace = input.allWorkspaces ? sql`` : sql` and c.workspace_id = ${ctx.workspaceId}::uuid`;
   // Optional narrowing to chosen documents. Ids are applied inside the tenant and workspace
   // filter, so an id from elsewhere simply matches nothing.
   const scope = input.documentIds?.length
     ? sql` and e.chunk_id in (select id from document_chunks where document_id in (${sql.join(input.documentIds.map((id) => sql`${id}::uuid`), sql`, `)}))`
     : sql``;
   const vector = `[${input.queryVector.join(",")}]`;
-  const tenant = sql`e.organization_id = ${ctx.organizationId}::uuid
-    and e.workspace_id = ${ctx.workspaceId}::uuid
+  const tenant = sql`e.organization_id = ${ctx.organizationId}::uuid${workspace}
     and e.embedding_index_id = ${input.embeddingIndexId}::uuid${scope}`;
 
   const counted = await tx.execute<{ n: string }>(
@@ -60,31 +64,74 @@ export async function searchChunks(
 
   if (!exact) await tx.execute(sql`set local hnsw.ef_search = 400`);
 
-  const result = await tx.execute<{
-    chunk_id: string;
-    document_id: string;
-    document_title: string;
-    file_type: string;
-    chunk_index: number;
-    page_number: number | null;
-    page_end: number | null;
-    section_path: string[] | null;
-    text: string;
-    token_estimate: number;
-    similarity: number;
-  }>(sql`
+  const result = await tx.execute<ChunkRow>(sql`
     select c.id as chunk_id, c.document_id, d.title as document_title, d.file_type, c.chunk_index,
            c.page_number, c.page_end, c.section_path, c.text, c.token_estimate, n.similarity
     from (${nearest}) n
     join document_chunks c on c.id = n.chunk_id
     join documents d on d.id = c.document_id
-    where c.organization_id = ${ctx.organizationId}::uuid
-      and c.workspace_id = ${ctx.workspaceId}::uuid
+    where c.organization_id = ${ctx.organizationId}::uuid${chunkWorkspace}
       and d.status = 'ready'
     order by n.similarity desc
   `);
 
-  return result.rows.map((row) => ({
+  return result.rows.map(toChunk);
+}
+
+/**
+ * Passages of ONE workspace that hold words of the question, best word match first. `anyQuery`
+ * and `allQuery` are `to_tsquery` text (see buildLexicalQuery in @hks/ai). Each passage also
+ * carries its vector similarity to `queryVector`, so both searches report the same measure, and
+ * `matchedAll` says the passage holds every meaningful word of the question.
+ *
+ * Passages are matched through hks_words() (migration 0008), which indexes them as plain runs of
+ * letters and digits. The tenant and workspace filter is part of the statement, as in searchChunks.
+ */
+export async function searchChunksByWords(
+  tx: Executor,
+  ctx: TenantContext,
+  input: { embeddingIndexId: string; queryVector: number[]; anyQuery: string; allQuery: string | null; topK: number; documentIds?: string[]; allWorkspaces?: boolean },
+): Promise<(RetrievedChunk & { matchedAll: boolean })[]> {
+  const scope = input.documentIds?.length
+    ? sql` and c.document_id in (${sql.join(input.documentIds.map((id) => sql`${id}::uuid`), sql`, `)})`
+    : sql``;
+  const vector = `[${input.queryVector.join(",")}]`;
+  const matchedAll = input.allQuery ? sql`hks_words(c.search_text) @@ to_tsquery('simple', ${input.allQuery})` : sql`false`;
+  const result = await tx.execute<ChunkRow & { matched_all: boolean }>(sql`
+    select c.id as chunk_id, c.document_id, d.title as document_title, d.file_type, c.chunk_index,
+           c.page_number, c.page_end, c.section_path, c.text, c.token_estimate,
+           1 - (e.embedding <=> ${vector}::vector) as similarity,
+           ${matchedAll} as matched_all
+    from document_chunks c
+    join documents d on d.id = c.document_id
+    join chunk_embeddings e on e.chunk_id = c.id
+      and e.organization_id = ${ctx.organizationId}::uuid
+      and e.embedding_index_id = ${input.embeddingIndexId}::uuid
+    where c.organization_id = ${ctx.organizationId}::uuid${input.allWorkspaces ? sql`` : sql` and c.workspace_id = ${ctx.workspaceId}::uuid`}
+      and d.status = 'ready'
+      and hks_words(c.search_text) @@ to_tsquery('simple', ${input.anyQuery})${scope}
+    order by matched_all desc, ts_rank_cd(hks_words(c.search_text), to_tsquery('simple', ${input.anyQuery})) desc, c.id
+    limit ${input.topK}
+  `);
+  return result.rows.map((row) => ({ ...toChunk(row), matchedAll: row.matched_all }));
+}
+
+type ChunkRow = {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  file_type: string;
+  chunk_index: number;
+  page_number: number | null;
+  page_end: number | null;
+  section_path: string[] | null;
+  text: string;
+  token_estimate: number;
+  similarity: number;
+};
+
+function toChunk(row: ChunkRow): RetrievedChunk {
+  return {
     chunkId: row.chunk_id,
     documentId: row.document_id,
     documentTitle: row.document_title,
@@ -96,5 +143,5 @@ export async function searchChunks(
     text: row.text,
     tokenEstimate: row.token_estimate,
     similarity: Number(row.similarity),
-  }));
+  };
 }

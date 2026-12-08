@@ -5,7 +5,10 @@ import {
   HISTORY_QUERY_MAX_CHARS,
   historyForPrompt,
   historyQuery,
+  buildLexicalQuery,
+  fuseRetrieval,
   mergeRetrieval,
+  type LexicalMatch,
   pairTurns,
   pipelineModeOf,
   type EmbeddingsProvider,
@@ -21,6 +24,7 @@ import {
   listRecentMessages,
   recordUsage,
   searchChunks,
+  searchChunksByWords,
   withTenant,
   type Locale,
   type NewCitation,
@@ -69,6 +73,12 @@ export type AskInput = {
   signal?: AbortSignal;
   /** Answer only from these documents of the workspace. Absent or empty: the whole workspace. */
   documentIds?: string[];
+  /**
+   * Search every project of the organization instead of the conversation's own. The conversation
+   * and its messages still belong to the caller's workspace. Every member may open all of the
+   * organization's projects, so this widens nothing a member could not already read.
+   */
+  allProjects?: boolean;
 };
 
 const MAX_QUESTION_CHARS = 2000;
@@ -175,7 +185,7 @@ async function* answerWithinBudget(
 
   // 2. Retrieval, scoped to this workspace. A follow-up question runs a second query that also
   // carries the earlier questions, so "and the second one?" still finds the passages it is about.
-  let candidates: RetrievedChunk[];
+  let candidates: (RetrievedChunk & { lexical?: LexicalMatch | null })[];
   const fitsEmbedding = (text: string) =>
     !embeddings.estimateTokens || !embeddings.maxTokensPerText || embeddings.estimateTokens(text) <= embeddings.maxTokensPerText;
   const contextQuery = historyQuery(question, history, fitsEmbedding);
@@ -199,12 +209,18 @@ async function* answerWithinBudget(
         ...usageBase, kind: "query_embedding", provider: embeddings.descriptor.provider,
         modelId: embeddings.descriptor.modelId, providerKind: embeddings.descriptor.kind, units: contextVector ? 2 : 1,
       });
-      const search = { embeddingIndexId: index.id, topK: config.RAG_TOP_K, documentIds: input.documentIds };
+      const search = { embeddingIndexId: index.id, topK: config.RAG_TOP_K, documentIds: input.documentIds, allWorkspaces: input.allProjects === true };
       const primary = await searchChunks(tx, ctx, { ...search, queryVector: queryVector! });
-      if (!contextVector) return primary;
       // A question that finds good evidence by itself keeps its own passages first (a new subject).
       const standsAlone = (primary[0]?.similarity ?? -1) >= config.RAG_EVIDENCE_MIN_SIMILARITY;
-      return mergeRetrieval(primary, await searchChunks(tx, ctx, { ...search, queryVector: contextVector }), config.RAG_TOP_K, standsAlone);
+      const byVector = contextVector
+        ? mergeRetrieval(primary, await searchChunks(tx, ctx, { ...search, queryVector: contextVector }), config.RAG_TOP_K, standsAlone)
+        : primary;
+      // Optional word search for the question's own words (numbers, codes, names), fused with the vector ranking.
+      const words = config.RAG_HYBRID_ENABLED ? buildLexicalQuery(question) : null;
+      if (!words) return byVector;
+      const byWords = await searchChunksByWords(tx, ctx, { ...search, queryVector: queryVector!, anyQuery: words.any, allQuery: words.all });
+      return fuseRetrieval(byVector, byWords, config.RAG_TOP_K);
     });
   } catch (error) {
     log("error", "answer.retrieval_failed", { correlationId: input.correlationId, code: isAppError(error) ? error.code : "internal" });
@@ -213,8 +229,10 @@ async function* answerWithinBudget(
   }
 
   // 3. Evidence selection: relevance floor, then a context budget.
-  const relevant = candidates.filter((c) => c.similarity >= config.RAG_MIN_SIMILARITY);
-  const hasEvidence = relevant.some((c) => c.similarity >= config.RAG_EVIDENCE_MIN_SIMILARITY);
+  // A passage that holds every meaningful word of the question counts as evidence even when its
+  // similarity is low (an exact code or number); the model still refuses if it does not answer.
+  const relevant = candidates.filter((c) => c.similarity >= config.RAG_MIN_SIMILARITY || c.lexical === "all");
+  const hasEvidence = relevant.some((c) => c.similarity >= config.RAG_EVIDENCE_MIN_SIMILARITY || c.lexical === "all");
   const selected = hasEvidence ? relevant.slice(0, config.RAG_MAX_CONTEXT_CHUNKS) : [];
   const byLabel = new Map<string, RetrievedChunk>(selected.map((chunk, i) => [`S${i + 1}`, chunk]));
   const labelOf = new Map<string, string>([...byLabel].map(([label, chunk]) => [chunk.chunkId, label]));
@@ -222,7 +240,12 @@ async function* answerWithinBudget(
     topK: config.RAG_TOP_K,
     minSimilarity: config.RAG_MIN_SIMILARITY,
     evidenceMinSimilarity: config.RAG_EVIDENCE_MIN_SIMILARITY,
-    candidates: candidates.map((c) => ({ chunkId: c.chunkId, label: labelOf.get(c.chunkId) ?? null, similarity: Number(c.similarity.toFixed(4)) })),
+    ...(input.allProjects ? { allProjects: true as const } : {}),
+    ...(config.RAG_HYBRID_ENABLED ? { hybrid: true as const } : {}),
+    candidates: candidates.map((c) => ({
+      chunkId: c.chunkId, label: labelOf.get(c.chunkId) ?? null, similarity: Number(c.similarity.toFixed(4)),
+      ...(c.lexical ? { lexical: c.lexical } : {}),
+    })),
   };
 
   const view = (label: string, ordinal: number): SourceView => {
