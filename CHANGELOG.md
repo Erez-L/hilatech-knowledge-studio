@@ -4,6 +4,8 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+## 0.9.0
+
 ### Added
 
 - Hybrid search, off by default (`RAG_HYBRID_ENABLED=true` turns it on): a word search for the question's own words runs next to the vector search and the two rankings are fused. It helps with exact tokens such as numbers, codes and names; it is weak for Hebrew prose. Its effect on answer quality has not been measured with the live provider.
@@ -20,7 +22,7 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## 0.8.0
 
-Image built from `milestone-2-rag-foundation`; not deployed yet.
+Image built; not deployed on its own. Its changes ship with 0.9.0.
 
 ### Added
 
