@@ -95,6 +95,13 @@ Before the file reaches the DOCX parser, the worker reads the ZIP central direct
 
 PDF text is stored in drawing order, which for right-to-left text is not always logical reading order. pdf.js-based extraction can return Hebrew runs reversed or with mixed-direction fragments out of order, depending on how the PDF was produced. This is a known class of problem and is **unverified** for the chosen library. The ingestion test set must include Hebrew PDFs exported from Word, from Google Docs and from a browser print. If logical order is not reliable, options are a different extractor or a bidirectional reordering pass; the decision is deferred until measured.
 
+Two things are handled today (`joinTextItems` and `orderColumns` in `packages/ai/src/extraction/extract.ts`):
+
+- **Missing spaces.** Producers that draw each word as its own item leave the space out. A space is added between two items on one line when the gap between them is wider than 15% of the font size.
+- **Two columns stored row by row.** When a page has an empty vertical band in its middle half, at least six prose-wide lines on each side, and a stored order that keeps jumping between the sides, its items are regrouped column by column: the right column first on a mostly Hebrew or Arabic page, the left one otherwise. A full-width item (a title) stays in place and separates what is above from what is below. Tables of short cells, pages already stored column by column and single-column pages are left unchanged. Three or more columns are not handled.
+
+Both are checked with written-for-test items and with generated PDFs, not with a broad set of real-world Hebrew PDFs. Rashi-script and other decorative fonts whose text layer is wrong are a separate problem (section 3 on scanned pages and `looksLikeBrokenFontText`).
+
 ## 4. Text normalization
 
 Two derived texts are produced from each extracted block.

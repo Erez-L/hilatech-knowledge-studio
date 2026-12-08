@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkBlocks, estimateCohereTokens, extractDocument, joinTextItems, type PdfTextItem } from "../src/index.ts";
+import { chunkBlocks, estimateCohereTokens, extractDocument, joinTextItems, orderColumns, type PdfTextItem } from "../src/index.ts";
 
 /**
  * Hebrew PDF spacing, the Cohere token estimate for Hebrew, and token-aware chunking.
@@ -9,6 +9,52 @@ import { chunkBlocks, estimateCohereTokens, extractDocument, joinTextItems, type
 /** A text item as pdf.js reports it: font size 12, at (x, y), `width` wide. */
 const item = (str: string, x: number, width: number, y = 700, hasEOL = false): PdfTextItem => ({
   str, transform: [12, 0, 0, 12, x, y], width, height: 12, hasEOL,
+});
+
+describe("two-column PDF pages stored row by row", () => {
+  // A page 72..540 wide: left column 72..290, right column 322..540, eight lines 14 apart.
+  const rows = 8;
+  const y = (row: number) => 700 - row * 14;
+  const across = (left: (row: number) => string, right: (row: number) => string, leftWidth = 216, rightWidth = 216) =>
+    Array.from({ length: rows }, (_, row) => [item(left(row), 72, leftWidth, y(row)), item(right(row), 322, rightWidth, y(row), true)]).flat();
+
+  it("reads the right column first on a Hebrew page, then the left one", () => {
+    const stored = across((row) => `שמאל ${row + 1}`, (row) => `ימין ${row + 1}`);
+    expect(joinTextItems(stored).split("\n")[0]).toBe("שמאל 1 ימין 1"); // woven together as stored
+    const text = joinTextItems(orderColumns(stored)).split("\n").filter(Boolean);
+    expect(text).toEqual([...Array.from({ length: rows }, (_, row) => `ימין ${row + 1}`), ...Array.from({ length: rows }, (_, row) => `שמאל ${row + 1}`)]);
+  });
+
+  it("reads the left column first on an English page", () => {
+    const text = joinTextItems(orderColumns(across((row) => `left ${row + 1}`, (row) => `right ${row + 1}`))).split("\n").filter(Boolean);
+    expect(text.slice(0, 2)).toEqual(["left 1", "left 2"]);
+    expect(text.slice(rows, rows + 2)).toEqual(["right 1", "right 2"]);
+  });
+
+  it("keeps a full-width title in its place, between what is above it and what is below", () => {
+    const top = across((row) => `left ${row + 1}`, (row) => `right ${row + 1}`);
+    const title = item("A title across the whole page", 72, 468, 700 - rows * 14, true);
+    const bottom = across((row) => `lower left ${row + 1}`, (row) => `lower right ${row + 1}`).map((it) => ({ ...it, transform: [12, 0, 0, 12, it.transform[4]!, it.transform[5]! - (rows + 1) * 14] }));
+    const text = joinTextItems(orderColumns([...top, title, ...bottom])).split("\n").filter(Boolean);
+    expect(text[rows * 2 - 1]).toBe(`right ${rows}`);
+    expect(text[rows * 2]).toBe("A title across the whole page");
+    expect(text[rows * 2 + 1]).toBe("lower left 1");
+    expect(text.at(-1)).toBe(`lower right ${rows}`);
+  });
+
+  it("leaves alone a table of short cells, a page stored column by column, a single column and a short page", () => {
+    const table = across((row) => `Name ${row}`, (row) => `Value ${row}`, 40, 40);
+    expect(orderColumns(table)).toBe(table);
+    const columnByColumn = [
+      ...Array.from({ length: rows }, (_, row) => item(`left ${row}`, 72, 216, y(row), true)),
+      ...Array.from({ length: rows }, (_, row) => item(`right ${row}`, 322, 216, y(row), true)),
+    ];
+    expect(orderColumns(columnByColumn)).toBe(columnByColumn);
+    const single = Array.from({ length: 20 }, (_, row) => item(`line ${row}`, 72, 468, 700 - row * 14, true));
+    expect(orderColumns(single)).toBe(single);
+    const short = across((row) => `l${row}`, (row) => `r${row}`).slice(0, 6);
+    expect(orderColumns(short)).toBe(short);
+  });
 });
 
 describe("PDF text items are joined by position", () => {
