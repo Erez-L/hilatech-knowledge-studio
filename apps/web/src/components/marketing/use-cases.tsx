@@ -7,7 +7,7 @@ export function UseCases() {
   return (
     <section id="use-cases" className="border-y border-border bg-surface">
       <div className="page-container py-(--space-section)">
-        <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] wide:items-end">
+        <div data-reveal="stagger" className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] wide:items-end">
           <h2 className="type-h2 max-w-[20ch]">{t("title")}</h2>
           <p className="type-lead max-w-[32rem]">{t("body")}</p>
         </div>
@@ -17,7 +17,7 @@ export function UseCases() {
             <span>{t("teamHeader")}</span>
             <span>{t("questionHeader")}</span>
           </div>
-          <ul>
+          <ul data-reveal="stagger">
             {items.map((key) => (
               <li
                 key={key}

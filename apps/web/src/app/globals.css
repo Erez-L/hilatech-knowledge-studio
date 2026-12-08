@@ -516,3 +516,220 @@
 @keyframes block-in {
   from { opacity: 0; translate: 0 6px; }
 }
+
+/* -------------------------------------------------------------------------
+   8. Landing page motion. Everything here is decoration on top of a complete
+      page: it starts only when html[data-motion] is set by the script, which
+      never happens for a visitor who asked for reduced motion.
+   ------------------------------------------------------------------------- */
+.scroll-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 60;
+  height: 3px;
+  background: linear-gradient(90deg, var(--forest-500), var(--lime-400));
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+[dir="rtl"] .scroll-progress {
+  transform-origin: right;
+  background: linear-gradient(270deg, var(--forest-500), var(--lime-400));
+}
+[data-motion] .scroll-progress {
+  opacity: 1;
+}
+
+/* Reveal on scroll */
+[data-motion] [data-reveal]:not([data-reveal="stagger"]),
+[data-motion] [data-reveal="stagger"] > * {
+  opacity: 0;
+  transform: translateY(1.75rem) scale(0.985);
+  filter: blur(6px);
+  transition:
+    opacity 700ms var(--ease-out),
+    transform 900ms var(--ease-out),
+    filter 700ms var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+[data-motion] [data-reveal][data-shown]:not([data-reveal="stagger"]),
+[data-motion] [data-reveal="stagger"][data-shown] > * {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+[data-motion] [data-reveal="stagger"] > *:nth-child(2) { transition-delay: 90ms; }
+[data-motion] [data-reveal="stagger"] > *:nth-child(3) { transition-delay: 180ms; }
+[data-motion] [data-reveal="stagger"] > *:nth-child(4) { transition-delay: 270ms; }
+[data-motion] [data-reveal="stagger"] > *:nth-child(5) { transition-delay: 360ms; }
+[data-motion] [data-reveal="stagger"] > *:nth-child(n + 6) { transition-delay: 450ms; }
+
+/* Hero lights */
+.aurora {
+  position: absolute;
+  inset: -6rem 0 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+.aurora span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.75;
+}
+.aurora span:nth-child(1) {
+  inset-inline-start: -8%;
+  top: 4%;
+  width: 34rem;
+  height: 34rem;
+  background: radial-gradient(circle, var(--lime-300), transparent 65%);
+}
+.aurora span:nth-child(2) {
+  inset-inline-end: -6%;
+  top: -12%;
+  width: 40rem;
+  height: 40rem;
+  background: radial-gradient(circle, var(--forest-300), transparent 65%);
+  opacity: 0.45;
+}
+.aurora span:nth-child(3) {
+  inset-inline-start: 38%;
+  top: 46%;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, var(--lime-200), transparent 65%);
+}
+[data-theme="dark"] .aurora span {
+  opacity: 0.16;
+}
+[data-motion] .aurora span:nth-child(1) { animation: aurora-a 19s var(--ease-in-out) infinite alternate; }
+[data-motion] .aurora span:nth-child(2) { animation: aurora-b 23s var(--ease-in-out) infinite alternate; }
+[data-motion] .aurora span:nth-child(3) { animation: aurora-c 17s var(--ease-in-out) infinite alternate; }
+@keyframes aurora-a {
+  to { transform: translate(9rem, 5rem) scale(1.18); }
+}
+@keyframes aurora-b {
+  to { transform: translate(-11rem, 7rem) scale(0.88); }
+}
+@keyframes aurora-c {
+  to { transform: translate(6rem, -6rem) scale(1.25); }
+}
+
+/* Hero entrance and the slow float of its illustration */
+[data-motion] .hero-rise > * {
+  animation: hero-rise 900ms var(--ease-out) both;
+}
+[data-motion] .hero-rise > *:nth-child(2) { animation-delay: 120ms; }
+[data-motion] .hero-rise > *:nth-child(3) { animation-delay: 240ms; }
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(1.5rem); filter: blur(8px); }
+}
+[data-motion] .hero-float {
+  animation: hero-float 7s var(--ease-in-out) infinite alternate;
+}
+@keyframes hero-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-0.75rem); }
+}
+
+/* A light that follows the pointer across a dark section */
+[data-spotlight] {
+  position: relative;
+  isolation: isolate;
+}
+[data-spotlight]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(34rem circle at var(--spot-x, 50%) var(--spot-y, 0%), color-mix(in srgb, var(--lime-400) 16%, transparent), transparent 62%),
+    radial-gradient(12rem circle at var(--spot-x, 50%) var(--spot-y, 0%), color-mix(in srgb, var(--lime-300) 14%, transparent), transparent 70%);
+  transition: opacity 500ms var(--ease-out);
+}
+[data-motion] [data-spotlight]:hover::before {
+  opacity: 1;
+}
+
+/* Cards that lift, lean towards the pointer and pick up a lime edge */
+[data-motion] [data-tilt] {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+  will-change: transform;
+}
+.lift {
+  transition:
+    transform 320ms var(--ease-out),
+    box-shadow 320ms var(--ease-out),
+    border-color 320ms var(--ease-out);
+}
+[data-motion] .lift:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 44px -22px color-mix(in srgb, var(--forest-600) 55%, transparent);
+}
+
+/* A glint that crosses the main call to action */
+.glint {
+  position: relative;
+  overflow: hidden;
+}
+[data-motion] .glint::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  transform: skewX(-18deg);
+  animation: glint 5.5s var(--ease-in-out) infinite;
+  pointer-events: none;
+}
+@keyframes glint {
+  0%, 62% { inset-inline-start: -60%; }
+  100% { inset-inline-start: 130%; }
+}
+
+/* The product stage grows into place as it scrolls in, where the browser supports it */
+@supports (animation-timeline: view()) {
+  [data-motion] .stage-in {
+    animation: stage-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 32%;
+  }
+  @keyframes stage-in {
+    from { opacity: 0.35; transform: perspective(1400px) rotateX(9deg) scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Step numbers count in with a lime underline that draws itself */
+[data-motion] .step-line {
+  position: relative;
+}
+[data-motion] .step-line::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--lime-400);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1100ms var(--ease-out) 250ms;
+}
+[dir="rtl"] [data-motion] .step-line::after,
+[data-motion][dir="rtl"] .step-line::after {
+  transform-origin: right;
+}
+[data-motion] [data-shown] .step-line::after,
+[data-motion] .step-line[data-shown]::after {
+  transform: scaleX(1);
+}
