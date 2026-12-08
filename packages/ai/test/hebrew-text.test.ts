@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkBlocks, estimateCohereTokens, extractDocument, joinTextItems, orderColumns, type PdfTextItem } from "../src/index.ts";
+import { chunkBlocks, estimateCohereTokens, extractDocument, joinTextItems, locatePassage, orderColumns, type PdfTextItem } from "../src/index.ts";
 
 /**
  * Hebrew PDF spacing, the Cohere token estimate for Hebrew, and token-aware chunking.
@@ -193,3 +193,42 @@ function minimalPdf(words: [string, number, number][]): Uint8Array {
   body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(body);
 }
+
+describe("a passage is placed on its page", () => {
+  const placed = (str: string, x: number, y: number, width: number) => ({ str, rect: { x, y, width, height: 0.02 } });
+  const page = [
+    placed("Refund policy", 0.1, 0.1, 0.3),
+    placed("Annual plans are refunded in full", 0.1, 0.2, 0.6),
+    placed("within thirty days.", 0.1, 0.23, 0.4),
+    placed("Monthly plans are not refunded.", 0.1, 0.3, 0.6),
+  ];
+
+  it("covers the items that hold the passage, whatever the spacing and punctuation", () => {
+    const rects = locatePassage(page, "Annual plans are refunded  in full\nwithin thirty days");
+    expect(rects).toEqual([
+      { x: 0.1, y: 0.2, width: 0.6, height: 0.02 },
+      { x: 0.1, y: 0.23, width: 0.4, height: 0.02 },
+    ]);
+  });
+
+  it("covers part of an item in proportion, from the right for Hebrew", () => {
+    const [english] = locatePassage(page, "plans are refunded in full within thirty days");
+    expect(english!.x).toBeGreaterThan(0.15);
+    expect(english!.x + english!.width).toBeCloseTo(0.7, 3);
+    const hebrew = [placed("החזר מלא ניתן בתוך שלושים יום ממועד הרכישה", 0.2, 0.5, 0.6)];
+    const [start] = locatePassage(hebrew, "החזר מלא ניתן בתוך שלושים");
+    expect(start!.x + start!.width).toBeCloseTo(0.8, 3); // starts at the right edge
+    expect(start!.x).toBeGreaterThan(0.3);
+  });
+
+  it("marks only the part that is on this page when the passage continues from another one", () => {
+    const rects = locatePassage(page, "text that ended the previous page and is not here at all. Refund policy Annual plans are refunded in full");
+    expect(rects.map((r) => r.y)).toEqual([0.1, 0.2]);
+  });
+
+  it("returns nothing for a passage that is not on the page, or a page without text", () => {
+    expect(locatePassage(page, "Zebra quantum xylophone marmalade")).toEqual([]);
+    expect(locatePassage([], "Annual plans are refunded in full")).toEqual([]);
+    expect(locatePassage(page, " \n ")).toEqual([]);
+  });
+});

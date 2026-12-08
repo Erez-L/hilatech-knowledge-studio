@@ -194,6 +194,11 @@ export function createApi(scope: Scope) {
   moveDocument: (id: string, projectId: string) => send<{ moved: true }>(`${base}/documents/${id}/move`, "POST", { projectId }),
   deleteDocument: (id: string) => send<{ deleted: true }>(`${base}/documents/${id}`, "DELETE"),
   retryDocument: (id: string) => send<{ queued: true }>(`${base}/documents/${id}/retry`, "POST", {}),
+  /** Where a passage sits on one PDF page, as fractions of the page. Empty when it cannot be placed. */
+  pageHighlight: (documentId: string, page: number, chunkId: string, signal?: AbortSignal) =>
+    get<{ page: number; rects: { x: number; y: number; width: number; height: number }[] }>(
+      `${base}/documents/${documentId}/pages/${page}/highlight?chunk=${chunkId}`, signal,
+    ),
   documentContent: (id: string, page?: number, signal?: AbortSignal) =>
     get<DocumentContent>(`${base}/documents/${id}/content${page ? `?page=${page}` : ""}`, signal),
   summary: (id: string, locale: "he" | "en", signal?: AbortSignal) =>

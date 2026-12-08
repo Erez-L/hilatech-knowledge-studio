@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -297,6 +298,23 @@ describe("chat", () => {
 });
 
 describe("tenant isolation over HTTP", () => {
+  it("says where a cited passage sits on its PDF page, and only for the document's own passages", async () => {
+    const page = await alice.client.getJson(`/api/v1/documents/${handbookId}/content?page=7`);
+    const chunk = page.chunks.find((c: any) => c.text.includes("first response within 30 minutes"));
+    const found = await alice.client.getJson(`/api/v1/documents/${handbookId}/pages/7/highlight?chunk=${chunk.id}`);
+    expect(found.rects.length).toBeGreaterThan(0);
+    for (const rect of found.rects) {
+      for (const value of [rect.x, rect.y, rect.width, rect.height]) expect(value).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(1.001);
+      expect(rect.y + rect.height).toBeLessThanOrEqual(1.001);
+    }
+    // The passage is not on another page; a made-up or missing passage id is not found.
+    expect((await alice.client.getJson(`/api/v1/documents/${handbookId}/pages/1/highlight?chunk=${chunk.id}`)).rects).toEqual([]);
+    expect((await alice.client.get(`/api/v1/documents/${handbookId}/pages/7/highlight?chunk=${randomUUID()}`)).status).toBe(404);
+    expect((await alice.client.get(`/api/v1/documents/${handbookId}/pages/7/highlight`)).status).toBe(404);
+    expect((await bob.client.get(`/api/v1/documents/${handbookId}/pages/7/highlight?chunk=${chunk.id}`)).status).toBe(404);
+  });
+
   it("another organization cannot see, read, download, retry or delete a document by id", async () => {
     expect((await bob.client.getJson("/api/v1/documents")).documents).toEqual([]);
     for (const [method, url] of [
@@ -617,6 +635,9 @@ describe("public demo", () => {
     expect((await firstVisitor.get(`/api/v1/demo/documents/${demoDocumentId}/content?page=7`)).status).toBe(200);
     const image = await firstVisitor.get(`/api/v1/demo/documents/${demoDocumentId}/pages/7`);
     expect(image.headers.get("content-type")).toBe("image/png");
+    const demoPage = await firstVisitor.getJson(`/api/v1/demo/documents/${demoDocumentId}/content?page=7`);
+    const demoMarks = await firstVisitor.getJson(`/api/v1/demo/documents/${demoDocumentId}/pages/7/highlight?chunk=${demoPage.chunks[0].id}`);
+    expect(demoMarks.rects.length).toBeGreaterThan(0);
 
     const other = (await visit()).client;
     expect((await other.get(`/api/v1/demo/conversations/${demoConversationId}`)).status).toBe(404);

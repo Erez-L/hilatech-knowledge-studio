@@ -4,6 +4,14 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+### Added
+
+- The cited passage is marked on the PDF page itself. A citation into a PDF now opens on the page image with the passage highlighted; the extracted text is one click away. The position is worked out from the PDF's text, so a scanned page cannot be marked and says so. Also in the public demo.
+
+### Changed
+
+- The browser check script (`apps/web/scripts/app-checks.mjs`) follows the current sign-up flow up to the first sign-in. Later steps of that script are still out of date and fail.
+
 ## 0.9.0
 
 ### Added
