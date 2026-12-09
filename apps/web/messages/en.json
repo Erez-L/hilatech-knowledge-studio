@@ -392,6 +392,8 @@
       "removedBody": "{title} was deleted from the library after this answer was written, so its text is no longer available.",
       "noText": "No extracted text on this page.",
       "pageImageAlt": "Page {n} of {title}",
+      "pageMarkNote": "The marking shows where the quoted passage sits on the page. It is worked out from the document's text and can be slightly off; the exact wording is in the text view.",
+      "noPageMark": "The passage could not be marked on this page (a scanned page, for example). It is marked in the text view.",
       "note": "The highlighted passage is quoted from the document. The answer in the conversation is a summary of it.",
       "previous": "Previous page",
       "next": "Next page",

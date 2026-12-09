@@ -135,12 +135,16 @@ function DocumentView({
   const t = useTranslations("app.evidence");
   const { api, handleAuthError } = useApp();
   const fileUrl = api.urls.file(target.documentId);
-  const [mode, setMode] = useState<"text" | "image">("text");
+  const isPdfTarget = target.fileType === "pdf";
+  // A citation into a PDF opens on the page itself, with the passage marked on it.
+  const [mode, setMode] = useState<"text" | "image">(isPdfTarget && target.chunkId ? "image" : "text");
+  const [marks, setMarks] = useState<{ key: string; rects: { x: number; y: number; width: number; height: number }[] | null }>({ key: "", rects: null });
   // Each result is stored with the request it answers; anything else on screen is "loading".
   const [result, setResult] = useState<{ key: string; status: "ready" | "error"; data: DocumentContent | null }>({ key: "", status: "ready", data: null });
   const [attempt, setAttempt] = useState(0);
   const [image, setImage] = useState<{ key: string; status: "ready" | "error" }>({ key: "", status: "ready" });
   const markRef = useRef<HTMLElement>(null);
+  const firstMarkRef = useRef<HTMLSpanElement>(null);
   const isPdf = target.fileType === "pdf";
   const page = isPdf ? (target.page ?? 1) : null;
 
@@ -160,6 +164,27 @@ function DocumentView({
       });
     return () => controller.abort();
   }, [api, target.documentId, page, requestKey, handleAuthError]);
+
+  // Where the cited passage sits on this page, to draw over the page image.
+  const marksKey = `${target.documentId}:${page ?? ""}:${target.chunkId ?? ""}`;
+  useEffect(() => {
+    if (!isPdf || !page || !target.chunkId || mode !== "image") return;
+    const controller = new AbortController();
+    api
+      .pageHighlight(target.documentId, page, target.chunkId, controller.signal)
+      .then((data) => setMarks({ key: marksKey, rects: data.rects }))
+      .catch((error) => {
+        if (controller.signal.aborted || handleAuthError(error)) return;
+        setMarks({ key: marksKey, rects: [] });
+      });
+    return () => controller.abort();
+  }, [api, isPdf, page, target.documentId, target.chunkId, mode, marksKey, handleAuthError]);
+  const pageMarks = marks.key === marksKey ? marks.rects : null;
+  useEffect(() => {
+    if (!pageMarks?.length || image.key !== imageKey || image.status !== "ready") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    firstMarkRef.current?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  }, [pageMarks, image, imageKey]);
 
   // Bring the cited passage into view once the text is there.
   useEffect(() => {
@@ -258,6 +283,18 @@ function DocumentView({
                 className={cn("w-full rounded-paper border border-border bg-white transition-opacity duration-200", imageState === "ready" ? "opacity-100" : "opacity-0")}
               />
             )}
+            {imageState === "ready" && pageMarks?.length ? (
+              <div aria-hidden className="pointer-events-none absolute inset-0">
+                {pageMarks.map((rect, index) => (
+                  <span
+                    key={index}
+                    ref={index === 0 ? firstMarkRef : undefined}
+                    className="page-mark absolute rounded-[2px]"
+                    style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%` }}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : state.status === "error" ? (
           <ViewerMessage icon={<TriangleAlert className="size-6 text-warning" aria-hidden />} text={t("loadFailed")}>
@@ -311,6 +348,15 @@ function DocumentView({
         )}
       </div>
 
+      {target.chunkId && mode === "image" && imageState === "ready" && pageMarks && pageMarks.length === 0 ? (
+        <p role="note" className="mt-3 text-label leading-relaxed text-tertiary">{t("noPageMark")}</p>
+      ) : null}
+      {target.chunkId && mode === "image" && pageMarks?.length ? (
+        <p className="mt-3 flex gap-2.5 text-label leading-relaxed text-tertiary">
+          <span aria-hidden className="mt-1 h-3 w-5 shrink-0 rounded-sm bg-highlight-strong" />
+          {t("pageMarkNote")}
+        </p>
+      ) : null}
       {target.chunkId && mode === "text" && state.status === "ready" && visible.some((c) => c.id === target.chunkId) && (
         <p className="mt-3 flex gap-2.5 text-label leading-relaxed text-tertiary">
           <span aria-hidden className="mt-1 h-3 w-5 shrink-0 rounded-sm bg-highlight-strong" />

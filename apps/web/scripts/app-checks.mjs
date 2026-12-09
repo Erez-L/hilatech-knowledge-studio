@@ -80,9 +80,17 @@ check("sign-up: asks the user to confirm their email", await page.getByText(emai
 await shot(page, "auth-check-email-desktop");
 
 await page.goto(await mailLink(email, "verify_email"), { waitUntil: "networkidle" });
+// The link opens a page with a button: confirming is a deliberate click, not a side effect of opening the link.
+await page.getByRole("button", { name: "Confirm and create my account" }).click();
+await page.getByRole("heading", { name: "Your account is ready" }).waitFor();
+check("verification: the account is created only after the confirming click", true);
+await page.goto(`${base}/en/sign-in`, { waitUntil: "networkidle" });
+await page.getByLabel("Email").fill(email);
+await page.getByLabel("Password").fill(PASSWORD);
+await page.getByRole("button", { name: "Sign in" }).click();
 await page.waitForURL("**/en/app");
 await page.getByRole("heading", { name: "Add documents to get started" }).waitFor();
-check("verification link signs the user in and opens the workspace", true);
+check("signing in after verification opens the workspace", true);
 check("workspace says plainly that test doubles are active", await page.getByText("they are not AI output").isVisible());
 await shot(page, "app-empty-no-documents-desktop");
 await axe("workspace, no documents (en)", page);
@@ -154,6 +162,12 @@ const chip = page.locator("[data-answer-status='complete'] button[aria-pressed]"
 check("ask: the answer carries a citation", await chip.isVisible());
 await chip.click();
 const region = page.locator("#evidence-region");
+// A citation into a PDF opens on the page image, with the passage marked on it.
+await region.locator(".page-mark").first().waitFor();
+check("citation: the passage is marked on the page image", (await region.locator(".page-mark").count()) > 0);
+await page.waitForTimeout(900);
+await shot(page, "app-answer-page-mark-desktop");
+await region.getByRole("button", { name: "Extracted text" }).click();
 await region.locator("mark[data-active]").waitFor();
 check("citation: opens the cited document at the cited page", (await region.getByText("Page 7 of 12").isVisible()) && (await region.getByText("Customer support handbook").first().isVisible()));
 check("citation: the cited passage is highlighted", (await region.locator("mark[data-active]").innerText()).includes("first response within 30 minutes"));
@@ -258,6 +272,11 @@ async function signIn(page, locale) {
   const cite = page.locator("[data-answer-status='complete'] button[aria-pressed]").first();
   if (await cite.count()) {
     await cite.click();
+    await page.locator("#evidence-region .page-mark").first().waitFor();
+    check("Hebrew citation: the passage is marked on the page image", (await page.locator("#evidence-region .page-mark").count()) > 0);
+    await page.waitForTimeout(900);
+    await shot(page, "app-answer-page-mark-hebrew-desktop");
+    await page.locator("#evidence-region").getByRole("button", { name: "טקסט שחולץ" }).click();
     await page.locator("#evidence-region mark[data-active]").waitFor();
     check("Hebrew question retrieves the Hebrew PDF (lexical test double)", await page.locator("#evidence-region").getByText("עמוד 3 מתוך 4").isVisible());
   } else check("Hebrew question retrieves the Hebrew PDF (lexical test double)", false, "no citation");

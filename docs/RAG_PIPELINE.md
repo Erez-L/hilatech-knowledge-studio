@@ -102,6 +102,10 @@ Two things are handled today (`joinTextItems` and `orderColumns` in `packages/ai
 
 Both are checked with written-for-test items and with generated PDFs, not with a broad set of real-world Hebrew PDFs. Rashi-script and other decorative fonts whose text layer is wrong are a separate problem (section 3 on scanned pages and `looksLikeBrokenFontText`).
 
+### 3.4 Marking a passage on the page image
+
+`GET /api/v1/documents/{id}/pages/{page}/highlight?chunk={chunkId}` returns rectangles, as fractions of the page, that cover a passage on one PDF page (`locatePassage` in `packages/ai/src/extraction/locate.ts`). The page's text items and the stored passage are compared by letters and digits only, run by run, so differences in spacing, line breaks and punctuation do not matter and a passage that crosses a page boundary is marked in part. An item is covered in proportion to the letters matched in it. The result is an aid for finding the passage; the exact wording is the extracted text. A page without a text layer (a scan read by the page reader) returns no rectangles, and the viewer says the passage cannot be marked there.
+
 ## 4. Text normalization
 
 Two derived texts are produced from each extracted block.

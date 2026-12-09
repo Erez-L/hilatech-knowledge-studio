@@ -733,3 +733,14 @@
 [data-motion] .step-line[data-shown]::after {
   transform: scaleX(1);
 }
+
+/* The cited passage, drawn over a page image. Multiply keeps the print readable through it. */
+.page-mark {
+  background: var(--lime-400);
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+  animation: page-mark-in 700ms var(--ease-out) both;
+}
+@keyframes page-mark-in {
+  from { opacity: 0; transform: scaleX(0.6); }
+}

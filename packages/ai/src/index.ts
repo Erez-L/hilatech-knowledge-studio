@@ -15,3 +15,4 @@ export * from "./rag/lexical.ts";
 export * from "./rag/citations.ts";
 export * from "./rag/summary.ts";
 export * from "./extraction/render.ts";
+export * from "./extraction/locate.ts";
