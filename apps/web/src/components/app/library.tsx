@@ -187,7 +187,7 @@ export function Library() {
       </header>
 
       <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[68rem] px-4 py-8 sm:px-8 sm:py-10">
+        <div className="app-rise mx-auto w-full max-w-[68rem] px-4 py-8 sm:px-8 sm:py-10">
           <h1 className="text-app-title leading-(--leading-heading) font-extrabold tracking-(--tracking-heading)">{t("title")}</h1>
           <p className="mt-2 max-w-[44rem] text-secondary">{t("body")}</p>
 
@@ -325,7 +325,7 @@ export function Library() {
                     <li
                       key={doc.id}
                       data-document-status={doc.status}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border py-4 lg:grid-cols-[minmax(0,1fr)_14rem_5.5rem_7rem_7.5rem]"
+                      className="app-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border py-4 lg:grid-cols-[minmax(0,1fr)_14rem_5.5rem_7rem_7.5rem]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <FileGlyph kind={kindOf(doc.fileType)} />

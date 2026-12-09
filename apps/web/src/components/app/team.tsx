@@ -100,7 +100,7 @@ export function Team() {
       </header>
 
       <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[52rem] px-4 py-8 sm:px-8 sm:py-10">
+        <div className="app-rise mx-auto w-full max-w-[52rem] px-4 py-8 sm:px-8 sm:py-10">
           <h1 className="text-app-title leading-(--leading-heading) font-extrabold tracking-(--tracking-heading)">{t("title")}</h1>
           <p className="mt-2 max-w-[44rem] text-secondary">{me ? t("body", { organization: me.organization.name }) : null}</p>
 
@@ -155,7 +155,7 @@ export function Team() {
               </h2>
               <ul className="mt-3 divide-y divide-border rounded-panel border border-border bg-surface">
                 {invitations.map((invitation) => (
-                  <li key={invitation.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                  <li key={invitation.id} className="app-row [--row-edge:0.25rem] flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="ltr-run truncate-start text-start text-small font-semibold rtl:text-end">{invitation.email}</p>
                       <p className="text-label text-tertiary">
@@ -215,7 +215,7 @@ export function Team() {
                 {members.map((member) => {
                   const self = member.userId === me?.user.id;
                   return (
-                    <li key={member.userId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                    <li key={member.userId} className="app-row [--row-edge:0.25rem] flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                       <div className="min-w-0 flex-1">
                         <p dir="auto" className="truncate-start text-small font-semibold">
                           {member.name || member.email}

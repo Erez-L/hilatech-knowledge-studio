@@ -4,6 +4,10 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+### Added
+
+- Quiet motion in the signed-in screens: the blocks of the library and team screens arrive one after another, a new message in a conversation rises in, list rows answer the pointer with a lime edge, and buttons give a little when pressed. Off for visitors who ask for reduced motion.
+
 ## 0.9.1
 
 ### Added

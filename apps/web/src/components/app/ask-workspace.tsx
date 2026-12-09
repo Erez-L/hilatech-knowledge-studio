@@ -303,7 +303,7 @@ export function AskWorkspace() {
           ) : (
             <ol className="mx-auto flex w-full max-w-[46rem] flex-col gap-8 py-8">
               {messages.map((message) => (
-                <li key={message.id}>
+                <li key={message.id} className="msg-in">
                   {message.role === "user" ? (
                     <div className="flex justify-end">
                       {/* The label sits outside the paragraph: inside it, its language would decide the
