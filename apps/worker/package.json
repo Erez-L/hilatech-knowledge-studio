@@ -1,0 +1,16 @@
+{
+  "name": "@hilatech-ks/worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hilatech-ks/ai": "workspace:*",
+    "@hilatech-ks/core": "workspace:*",
+    "@hilatech-ks/database": "workspace:*",
+    "@hilatech-ks/shared": "workspace:*"
+  }
+}

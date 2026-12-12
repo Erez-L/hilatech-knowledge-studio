@@ -1,0 +1,20 @@
+node_modules
+.next
+out
+dist
+.env
+.env.*
+!.env.example
+.data
+*.tsbuildinfo
+next-env.d.ts
+test-results
+playwright-report
+.DS_Store
+
+# Written by test and evaluation runs
+artifacts/evaluation
+artifacts/live-verification
+
+# Local Redis started by hand for the test suite
+dump.rdb

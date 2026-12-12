@@ -1,0 +1,762 @@
+{
+  "meta": {
+    "siteName": "HilaTech Knowledge Studio",
+    "title": "HilaTech Knowledge Studio — answers from your documents, with sources",
+    "description": "Turn business documents into a workspace where your team asks questions and checks every answer against its source.",
+    "demoTitle": "Demo workspace"
+  },
+  "common": {
+    "brandPrimary": "HilaTech",
+    "brandSecondary": "Knowledge Studio",
+    "skipToContent": "Skip to content",
+    "themeToLight": "Switch to light theme",
+    "themeToDark": "Switch to dark theme",
+    "switchLanguage": "Switch language: {language}",
+    "otherLanguage": "עברית",
+    "page": "Page {n}",
+    "pageOf": "Page {n} of {total}",
+    "section": "Section {n}",
+    "citation": "Source {n}: {title}, {locator}",
+    "samplePreview": "Sample preview"
+  },
+  "nav": {
+    "label": "Main",
+    "product": "Product",
+    "how": "How it works",
+    "useCases": "Use cases",
+    "demo": "Demo",
+    "contact": "Contact",
+    "cta": "Explore the demo",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menuTitle": "Menu",
+    "signIn": "Sign in",
+    "help": "Help"
+  },
+  "hero": {
+    "title": "Your knowledge, finally within reach.",
+    "body": "Turn documents into intelligent answers — backed by the sources your team can trust.",
+    "primary": "Explore the demo",
+    "secondary": "See the product",
+    "visualLabel": "Illustration: a question, its answer, and the two document passages the answer is based on.",
+    "question": "Question",
+    "answer": "Answer",
+    "visualNote": "Example built from the fictional sample documents in the demo."
+  },
+  "promo": {
+    "title": "The product in 40 seconds.",
+    "body": "From a pile of binders to an answer with sources: how Knowledge Studio works. The narration is in Hebrew.",
+    "label": "Knowledge Studio promo video, 40 seconds, Hebrew narration"
+  },
+  "product": {
+    "title": "Ask a question. See where the answer comes from.",
+    "body": "Each statement in an answer points to the passage behind it. Choose a question, then select a citation to read the source.",
+    "questionsLabel": "Example questions",
+    "libraryLabel": "{company} knowledge library",
+    "note": "These answers are examples written in advance. In the demo you ask your own questions.",
+    "cta": "Open the demo workspace",
+    "sourceLabel": "Source"
+  },
+  "how": {
+    "title": "From a folder of files to an answer you can check.",
+    "steps": {
+      "add": {
+        "title": "Add your documents",
+        "body": "Upload PDFs, Word files and text files, including scanned documents read with OCR, and organise them into projects. Each one is read and indexed, and the library shows when it is ready to answer questions."
+      },
+      "ask": {
+        "title": "Ask meaningful questions",
+        "body": "Ask the way you would ask a colleague, in Hebrew or in English. Follow up in the same conversation: the last few questions are taken into account. You can also get a summary of any document."
+      },
+      "verify": {
+        "title": "Verify every answer",
+        "body": "Open any citation to see the page and the exact passage it came from, next to the answer."
+      }
+    },
+    "vignette": {
+      "ready": "Ready",
+      "reading": "Reading",
+      "askPlaceholder": "Who approves a refund above $400?",
+      "verifyLocator": "Customer Support Handbook"
+    }
+  },
+  "useCases": {
+    "title": "One workspace, useful to every team.",
+    "body": "The same place to ask, whatever the documents are about.",
+    "teamHeader": "Team",
+    "questionHeader": "A question they might ask",
+    "items": {
+      "support": {
+        "team": "Customer support",
+        "body": "Agents answer policy questions inside the ticket, without waiting for a team lead.",
+        "question": "What is the refund window for annual plans?"
+      },
+      "hr": {
+        "team": "HR and onboarding",
+        "body": "New employees find answers on their own, and HR stops repeating them.",
+        "question": "What do I need to finish in my first week?"
+      },
+      "ops": {
+        "team": "Internal operations",
+        "body": "Procedures are easy to find at the moment someone needs them.",
+        "question": "Who approves a refund above $400?"
+      },
+      "docs": {
+        "team": "Technical documentation",
+        "body": "Engineers and support staff get the relevant section of a long manual.",
+        "question": "Which steps does the release checklist require before deployment?"
+      }
+    }
+  },
+  "trust": {
+    "title": "Built so you can check its work.",
+    "body": "An answer is only useful if you can rely on it. These are the rules the product works by.",
+    "items": {
+      "private": {
+        "title": "Private documents",
+        "body": "Files are kept in private storage and are used only to answer questions inside your own workspace."
+      },
+      "sources": {
+        "title": "Source-based answers",
+        "body": "Answers are written from passages found in your documents, and each statement links to the passage it relies on."
+      },
+      "access": {
+        "title": "Access controls",
+        "body": "Every workspace is separate. People see only the documents of the workspaces they belong to."
+      },
+      "unsupported": {
+        "title": "Unsupported questions",
+        "body": "When your documents don't cover a question, the assistant says so instead of guessing."
+      }
+    },
+    "example": {
+      "label": "When the documents don't have the answer",
+      "question": "What is our parental leave policy?",
+      "answer": "I couldn't find reliable information about that in the available documents.",
+      "meta": "No sources cited"
+    }
+  },
+  "contact": {
+    "title": "Ready to make your business knowledge searchable?",
+    "body": "Tell us what your team needs to find. HilaTech will get back to you to arrange a demo.",
+    "name": "Full name",
+    "email": "Work email",
+    "company": "Company",
+    "optional": "optional",
+    "message": "What would you like your team to be able to ask?",
+    "submit": "Request a demo",
+    "submitting": "Sending request",
+    "successTitle": "Request sent",
+    "successBody": "Thank you. Your request was received.",
+    "sendAnother": "Send another request",
+    "errors": {
+      "required": "Enter this field.",
+      "email": "Enter a valid email address, such as name@company.com.",
+      "tooLong": "Shorten this to {max} characters or fewer.",
+      "server": "Your request wasn't sent. Check your connection and try again.",
+      "rateLimited": "Too many requests from this device. Wait a minute and try again.",
+      "unavailable": "Requests can't be received right now, so yours wasn't sent. Please try again later."
+    }
+  },
+  "footer": {
+    "tagline": "Your knowledge. Instant answers. Verified sources.",
+    "disclosure": "An independent product by HilaTech. Northstar Business Services, the company in the demo, and its documents are fictional.",
+    "navLabel": "Footer",
+    "rights": "© {year} HilaTech"
+  },
+  "workspace": {
+    "workspaceName": "Demo workspace",
+    "backToSite": "Back to site",
+    "navLabel": "Workspace",
+    "newChat": "New chat",
+    "history": "Sample conversations",
+    "library": "Knowledge library",
+    "openSidebar": "Open navigation",
+    "closeSidebar": "Close navigation",
+    "newConversation": "New conversation",
+    "you": "You",
+    "assistant": "Knowledge Studio",
+    "preview": {
+      "banner": "Answers on this screen are examples written in advance, based on fictional documents. They are not generated live.",
+      "answerTag": "Pre-written sample answer"
+    },
+    "empty": {
+      "title": "What would you like to know?",
+      "body": "Ask about Northstar's policies, plans and procedures. Every answer shows the passages it is based on.",
+      "examples": "Try one of these questions",
+      "docs": "Documents in this workspace"
+    },
+    "composer": {
+      "label": "Your question",
+      "placeholder": "Ask about these documents",
+      "send": "Send question",
+      "stop": "Stop",
+      "hintSend": "to send",
+      "hintNewline": "for a new line"
+    },
+    "actions": {
+      "copy": "Copy answer",
+      "copied": "Copied",
+      "retry": "Retry",
+      "sources": "{count, plural, one {# source} other {# sources}}"
+    },
+    "followUps": "Related questions",
+    "stopped": "Stopped before the answer finished.",
+    "unavailable": {
+      "title": "This preview answers the example questions only",
+      "body": "Your question wasn't sent to an AI model, because live answers are not connected in this preview. Choose an example question to see how answers and sources work."
+    },
+    "evidence": {
+      "title": "Evidence",
+      "open": "Show evidence",
+      "close": "Close evidence",
+      "sourcesHeading": "Sources for this answer",
+      "documentHeading": "Document",
+      "fromDocument": "Quoted from the document",
+      "extracted": "Extracted text",
+      "previous": "Previous",
+      "next": "Next",
+      "notIncluded": "The text of this part of the document isn't included in the sample preview.",
+      "note": "The highlighted passage is quoted from the document. The answer in the conversation is a summary of it."
+    }
+  },
+  "notFound": {
+    "title": "This page doesn't exist",
+    "body": "The address may be mistyped, or the page may have moved.",
+    "home": "Go to the home page",
+    "demo": "Open the demo workspace"
+  },
+  "auth": {
+    "invite": {
+      "title": "You have been invited",
+      "body": "You were invited to join {organization} on HilaTech Knowledge Studio as {role}.",
+      "role": {
+        "admin": "an administrator",
+        "member": "a member"
+      },
+      "loading": "Loading the invitation…",
+      "join": "Join {organization}",
+      "joining": "Joining…",
+      "createAndJoin": "Create account and join",
+      "emailHint": "The account is created for the address the invitation was sent to.",
+      "hasAccount": "{email} already has an account. Sign in to it to join.",
+      "signInToJoin": "Sign in and join",
+      "otherAccount": "You are signed in to a different account. The invitation was sent to {email}. Sign out of the current account to continue.",
+      "signOut": "Sign out of the current account",
+      "signInFirst": "To join, sign in to the account of the invited address.",
+      "invalidTitle": "This invitation is no longer valid",
+      "invalidBody": "The link is wrong, was already used, was revoked or has expired. Ask the person who invited you to send a new one."
+    },
+    "signInTitle": "Sign in",
+    "signInBody": "Open your knowledge workspace.",
+    "signUpTitle": "Create your account",
+    "signUpBody": "Your account comes with its own private workspace.",
+    "name": "Full name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 10 characters.",
+    "newPassword": "New password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in",
+    "signUp": "Create account",
+    "signingUp": "Creating account",
+    "forgot": "Forgot your password?",
+    "noAccount": "New here?",
+    "createAccount": "Create an account",
+    "haveAccount": "Already have an account?",
+    "backToSite": "Back to site",
+    "checkEmailTitle": "Check your email",
+    "checkEmailBody": "We sent a confirmation link to {email}. Your account is created when you open the link and confirm. The link expires in one hour.",
+    "resend": "Send the link again",
+    "resent": "Link sent again.",
+    "forgotTitle": "Reset your password",
+    "forgotBody": "Enter your email and we will send a link to choose a new password.",
+    "sendReset": "Send reset link",
+    "sending": "Sending",
+    "forgotSentTitle": "Check your email",
+    "forgotSentBody": "If an account exists for {email}, a reset link is on its way. The link expires in one hour.",
+    "resetTitle": "Choose a new password",
+    "resetBody": "After saving, you are signed out on every device and can sign in with the new password.",
+    "saveReset": "Save new password",
+    "saving": "Saving",
+    "resetDoneTitle": "Password changed",
+    "resetDoneBody": "Sign in with your new password.",
+    "resetInvalidTitle": "This link can't be used",
+    "resetInvalidBody": "It may have expired or been used already. Request a new link.",
+    "panelQuote": "Priority 1 tickets receive a first response within 30 minutes during business hours.",
+    "panelSource": "Customer Support Handbook",
+    "panelLine": "Ask your documents. Check every answer.",
+    "errors": {
+      "required": "Enter this field.",
+      "email": "Enter a valid email address.",
+      "passwordShort": "Use at least 10 characters.",
+      "passwordLong": "Use 128 characters or fewer.",
+      "invalidCredentials": "The email or password is incorrect.",
+      "notVerified": "Confirm your email first. We just sent a new link to your inbox.",
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "signupDisabled": "New accounts are not open at the moment.",
+      "notConfigured": "Sign-in isn't available on this deployment yet.",
+      "generic": "That didn't work. Check your connection and try again."
+    },
+    "signUpClosedTitle": "New accounts are not open",
+    "signUpClosedBody": "Sign-up is closed on this site at the moment. You can try the public demo without an account.",
+    "signUpClosedDemo": "Open the demo",
+    "verifyTitle": "Confirm your email address",
+    "verifyBody": "Press the button to confirm this address and create your account.",
+    "verifyConfirm": "Confirm and create my account",
+    "verifying": "Creating your account",
+    "verifiedTitle": "Your account is ready",
+    "verifiedBody": "Your email address is confirmed. Sign in with the password you chose.",
+    "verifyInvalidTitle": "This link can't be used",
+    "verifyInvalidBody": "It may have expired or been used already. Links are valid for one hour. Sign up again to get a new one."
+  },
+  "app": {
+    "nav": {
+      "team": "Team",
+      "organization": "Organization",
+      "workspace": "Ask",
+      "library": "Library",
+      "label": "Application",
+      "conversations": "Conversations",
+      "newChat": "New chat",
+      "noConversations": "Your conversations will appear here.",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out other devices",
+      "signedOutOthers": "Other devices were signed out.",
+      "account": "Account",
+      "role": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member"
+      },
+      "deleteConversation": "Delete conversation {title}",
+      "untitled": "Untitled conversation",
+      "guide": "Guide",
+      "deleteConversationTitle": "Delete this conversation?",
+      "deleteConversationBody": "“{title}” and all of its answers will be deleted. This cannot be undone.",
+      "confirmDelete": "Delete",
+      "deleting": "Deleting…",
+      "cancel": "Cancel",
+      "deleteFailed": "The conversation could not be deleted. Try again.",
+      "newTab": "(opens in a new tab)"
+    },
+    "mode": {
+      "sampleBadge": "Test double",
+      "sampleBanner": "This deployment runs with test doubles in place of the AI models. Answers below are assembled mechanically from the documents to exercise the system; they are not AI output.",
+      "unconfiguredTitle": "Answering isn't connected yet",
+      "unconfiguredBody": "No AI provider is configured on this deployment, so questions can't be answered. Uploading and reading documents still works once indexing is configured.",
+      "sampleAnswerTag": "Test-double output, not AI"
+    },
+    "empty": {
+      "title": "What would you like to know?",
+      "body": "Ask about the documents in your library. Every answer shows the passages it is based on.",
+      "noDocsTitle": "Add documents to get started",
+      "noDocsBody": "Your library is empty. Upload a PDF, Word or text file and ask once it is ready.",
+      "goLibrary": "Open the library",
+      "docsReady": "{count, plural, one {# document ready} other {# documents ready}}",
+      "docsProcessing": "{count, plural, one {# document is still being processed} other {# documents are still being processed}}",
+      "loadFailedTitle": "The document list couldn't be loaded",
+      "loadFailedBody": "You can still ask. Check your connection and load it again.",
+      "reload": "Try again"
+    },
+    "chat": {
+      "insufficient": "I couldn't find reliable information about that in the available documents.",
+      "uncited": "This answer cites no source, so it could not be checked against your documents. Treat it with caution.",
+      "cancelled": "Stopped before the answer finished.",
+      "failed": "The answer could not be completed.",
+      "retry": "Ask again",
+      "thinking": "Searching your documents",
+      "usage": "{used} of {limit} questions used today",
+      "sourceRemoved": "Source removed",
+      "errors": {
+        "rate_limited": "You're asking faster than the limit allows. Try again in a moment.",
+        "budget_exceeded": "Today's question limit has been reached. It resets at midnight UTC.",
+        "provider_not_configured": "Answering isn't connected on this deployment.",
+        "provider_error": "The AI provider didn't respond. Try again.",
+        "unauthenticated": "Your session has ended. Sign in again.",
+        "not_found": "This conversation no longer exists.",
+        "generic": "Something went wrong. Try again."
+      }
+    },
+    "evidence": {
+      "title": "Evidence",
+      "sourcesHeading": "Sources for this answer",
+      "text": "Extracted text",
+      "pagePreview": "Page image",
+      "download": "Download original",
+      "wholeDocument": "Whole document",
+      "loading": "Loading the document",
+      "loadFailed": "The document couldn't be loaded.",
+      "retry": "Try again",
+      "removedTitle": "This source was removed",
+      "removedBody": "{title} was deleted from the library after this answer was written, so its text is no longer available.",
+      "noText": "No extracted text on this page.",
+      "pageImageAlt": "Page {n} of {title}",
+      "pageMarkNote": "The marking shows where the quoted passage sits on the page. It is worked out from the document's text and can be slightly off; the exact wording is in the text view.",
+      "noPageMark": "The passage could not be marked on this page (a scanned page, for example). It is marked in the text view.",
+      "note": "The highlighted passage is quoted from the document. The answer in the conversation is a summary of it.",
+      "previous": "Previous page",
+      "next": "Next page",
+      "movedNote": "This document is in the project “{project}”, not the one open now. The citation opens it from there."
+    },
+    "library": {
+      "title": "Library",
+      "body": "Documents here are private to your organization and are the only material answers draw on.",
+      "search": "Search documents",
+      "searchPlaceholder": "Search by title or file name",
+      "upload": "Upload documents",
+      "dropTitle": "Drop files to upload",
+      "dropBody": "PDF, Word (.docx), text or Markdown, up to {max} MB each. Scanned PDFs without a text layer aren't supported.",
+      "dropBodyScanned": "PDF, Word (.docx), text or Markdown, up to {max} MB each. Scanned PDF pages are read automatically, up to {pages} pages per file; text read from a scan can contain mistakes.",
+      "browse": "Choose files",
+      "dropActive": "Release to upload",
+      "columns": {
+        "document": "Document",
+        "status": "Status",
+        "size": "Size",
+        "added": "Added",
+        "actions": "Actions"
+      },
+      "status": {
+        "queued": "Waiting",
+        "processing": "Processing",
+        "ready": "Ready",
+        "failed": "Failed",
+        "unsupported": "Not supported",
+        "uploading": "Uploading",
+        "pending_upload": "Waiting",
+        "uploaded": "Waiting",
+        "deleting": "Deleting"
+      },
+      "step": {
+        "validating": "Checking the file",
+        "extracting": "Reading text",
+        "normalizing": "Reading text",
+        "chunking": "Splitting into passages",
+        "embedding": "Indexing",
+        "persisting": "Saving"
+      },
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "passages": "{count, plural, one {# passage} other {# passages}}",
+      "retry": "Retry",
+      "delete": "Delete",
+      "deleteTitle": "Delete this document?",
+      "deleteBody": "{title} will be removed with its indexed text. Answers already written keep their wording, but their citations to it will show as removed. This can't be undone.",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete document",
+      "deleting": "Deleting",
+      "emptyTitle": "No documents yet",
+      "emptyBody": "Upload your first document. It becomes available for questions as soon as it is read and indexed.",
+      "noResultsTitle": "No documents match \"{query}\"",
+      "noResultsBody": "Check the spelling or search for part of the file name.",
+      "clearSearch": "Clear search",
+      "loadFailedTitle": "The library couldn't be loaded",
+      "loadFailedBody": "Check your connection and try again.",
+      "reload": "Try again",
+      "indexingOff": "Uploading is unavailable: document indexing isn't configured on this deployment.",
+      "noUploadRole": "Your role can't upload documents.",
+      "failure": {
+        "unsupported_scanned_pdf": "This PDF has no text layer. Scanned documents aren't supported.",
+        "malformed_file": "The file is damaged or password-protected and couldn't be read.",
+        "duplicate_document": "This file is already in the library.",
+        "extraction_failed": "No readable text was found in the file.",
+        "too_many_pages": "The PDF has too many pages, or more scanned pages than can be read.",
+        "embedding_failed": "Indexing failed. Retry in a moment.",
+        "payload_too_large": "The file is larger than the limit.",
+        "unsupported_file_type": "Only PDF, DOCX, TXT and Markdown files are supported.",
+        "validation": "The file is empty.",
+        "rate_limited": "Too many uploads at once. Wait a moment and retry.",
+        "budget_exceeded": "Today's upload limit has been reached.",
+        "provider_not_configured": "Document indexing isn't configured.",
+        "forbidden": "You don't have permission to do that.",
+        "network": "The upload was interrupted. Check your connection.",
+        "generic": "Something went wrong with this file."
+      },
+      "dismiss": "Dismiss",
+      "toastDeleted": "{title} was deleted.",
+      "toastRetry": "{title} was queued again.",
+      "move": "Move {title} to another project",
+      "moveTo": "Move to project",
+      "toastMoved": "Moved {title} to {project}.",
+      "moveDuplicate": "That project already has this file.",
+      "moveFailed": "The document could not be moved. Try again.",
+      "view": "View",
+      "studyShort": "Mark and summarize"
+    },
+    "demo": {
+      "suggestionsTitle": "Try one of these questions",
+      "suggestions": {
+        "refund": "What is the refund window for annual plans, and who can approve a refund?",
+        "priority": "How quickly do we have to respond to a Priority 1 ticket?",
+        "onboarding": "What does a new employee need to finish in their first week?",
+        "plans": "How do the Bookkeeping Essentials and Growth plans differ?"
+      },
+      "sidebarNote": "A public demo with fictional documents. Uploading is available after you sign in.",
+      "limitReached": "You've reached the question limit for this demo.",
+      "badge": "Public demo",
+      "createAccount": "Create an account",
+      "signIn": "Sign in",
+      "usage": "{limit} questions per demo session",
+      "emptyTitle": "Ask the Northstar documents",
+      "emptyBody": "Northstar Business Services is a fictional company. Ask about its twelve sample documents, in English or Hebrew, and every answer shows the passages it is based on."
+    },
+    "team": {
+      "title": "Team",
+      "body": "The people who can reach the documents and projects of {organization}.",
+      "inviteTitle": "Invite a team member",
+      "inviteBody": "A link to join is sent to the email address. It is valid for 7 days and works once.",
+      "email": "Email",
+      "role": "Role",
+      "send": "Send invitation",
+      "roleHint": "A member uploads documents and asks questions. An administrator can also invite and remove people, manage projects and delete any document.",
+      "invited": "The invitation was sent to {email}.",
+      "pendingTitle": "Invitations waiting for an answer",
+      "expires": "Valid until {date}",
+      "expired": "Expired",
+      "resend": "Send again",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke the invitation of {email}",
+      "membersTitle": "Members",
+      "you": "(you)",
+      "roleOf": "Role of {name}",
+      "removeLabel": "Remove {name} from the team",
+      "removeTitle": "Remove from the team?",
+      "removeBody": "{name} loses access to the organization's documents and conversations at once. You can invite them again later.",
+      "remove": "Remove",
+      "removing": "Removing…",
+      "cancel": "Cancel",
+      "errors": {
+        "load": "The team list could not be loaded. Refresh the page.",
+        "validation": "Enter a valid email address.",
+        "forbidden": "Your role does not allow this action.",
+        "conflict_invite": "This person is already a member.",
+        "conflict_member": "An organization must keep at least one owner.",
+        "rate_limited": "Too many invitations were sent. Try again later.",
+        "not_configured": "Email delivery is not set up, so the invitation was not sent.",
+        "not_found": "This item no longer exists. Refresh the page.",
+        "internal": "Something went wrong. Try again."
+      }
+    },
+    "projects": {
+      "label": "Project",
+      "documentCount": "{count, plural, =0 {empty} one {# document} other {# documents}}",
+      "newPlaceholder": "New project name",
+      "create": "Create project",
+      "rename": "Rename {name}",
+      "renameLabel": "Project name",
+      "save": "Save",
+      "delete": "Delete the empty project {name}",
+      "hint": "Each project has its own documents and conversations. A question is answered from the active project only.",
+      "errors": {
+        "validation": "Enter a name of up to 120 characters.",
+        "forbidden": "Your role doesn't allow managing projects.",
+        "rate_limited": "Too many new projects. Try again later.",
+        "internal": "Something went wrong. Try again.",
+        "conflict_create": "You have reached the maximum number of projects.",
+        "conflict_delete": "This project still has documents, so it cannot be deleted."
+      },
+      "deleteTitle": "Delete this project?",
+      "deleteBody": "The project “{name}” will be deleted, with every conversation held in it, for everyone on the team. This cannot be undone.",
+      "confirmDelete": "Delete project",
+      "deleting": "Deleting…",
+      "cancel": "Cancel"
+    },
+    "scope": {
+      "all": "Whole project · {total} documents",
+      "some": "{count} of {total} documents",
+      "legend": "Documents to answer from",
+      "help": "Tick documents to answer only from them. With none ticked, the whole project is used.",
+      "clear": "Whole project",
+      "allProjects": "Search all {count} projects of the organization",
+      "allProjectsHelp": "The answer will draw on documents from every project. The conversation is saved in the current project, and a source from another project says which project it is in when you open it."
+    },
+    "study": {
+      "title": "Highlights and summary",
+      "back": "Back to the library",
+      "start": "Mark and summarize",
+      "again": "Summarize again",
+      "working": "Reading…",
+      "workingHint": "Reading the whole document. This can take up to a minute.",
+      "loading": "Loading the document…",
+      "missing": "This document isn't available.",
+      "summaryLabel": "Summary",
+      "textLabel": "Document text",
+      "sample": "Sample output from a test double, not AI.",
+      "empty": "Nothing is marked yet. Mark and summarize reads the whole document, highlights its key passages and writes a summary beside it.",
+      "note": "Each point rests on the highlighted text; choose a point to jump to it. Check the text itself before relying on a summary.",
+      "noteChecked": "Each point rests on highlighted sentences from the document, and a second AI reading checked that they support it. Choose a point to jump to them. An automatic check can be wrong, so check the text itself before relying on a summary.",
+      "rejected": "{count, plural, one {# reference to a sentence that is not in the document was left out.} other {# references to sentences that are not in the document were left out.}}",
+      "overviewLabel": "Overview",
+      "overviewChecked": "The overview was written by the AI, and a second reading checked it against the highlighted sentences. It is not a quotation from the document.",
+      "overviewUnverified": "The overview was written by the AI and was not checked against the text. Only the numbered points below are tied to highlighted text.",
+      "omittedPoints": "{count, plural, one {# more point was} other {# more points were}} left out, because the sentences they rested on did not support them.",
+      "errors": {
+        "payload_too_large": "This document is too long to summarize in one pass.",
+        "provider_error": "The summary could not be verified against the document's text, so it was not saved. Try again.",
+        "provider_not_configured": "Summarizing isn't configured.",
+        "budget_exceeded": "Today's AI usage budget doesn't cover this. It resets at midnight UTC.",
+        "rate_limited": "Too many summaries in a short time. Try again later.",
+        "not_found": "This document isn't available.",
+        "internal": "Something went wrong. Try again."
+      },
+      "againTitle": "Summarize again?",
+      "againBody": "The current summary will be replaced with a new one. Reading the whole document can take up to a minute and counts towards the daily usage limit.",
+      "againConfirm": "Summarize again",
+      "cancel": "Cancel"
+    },
+    "guide": {
+      "title": "How to work here",
+      "more": "Full guide",
+      "project": {
+        "title": "Choose a project",
+        "body": "Keep each subject in its own project. Questions never mix projects."
+      },
+      "upload": {
+        "title": "Add documents",
+        "body": "PDF, Word, text or Markdown. A document is used once it shows Ready."
+      },
+      "ask": {
+        "title": "Ask",
+        "body": "In Hebrew or English. Limit a question to chosen documents when you need to."
+      },
+      "check": {
+        "title": "Check the sources",
+        "body": "Every answer cites the passages it rests on. Open them and read."
+      },
+      "summarize": {
+        "title": "Mark and summarize",
+        "body": "The marker icon in the library highlights a document's key passages and summarizes it."
+      }
+    }
+  },
+  "help": {
+    "metaTitle": "Help",
+    "metaDescription": "What HilaTech Knowledge Studio does and how to use it: asking questions, reading answers and sources, the demo and the workspace.",
+    "eyebrow": "Help",
+    "title": "How to use Knowledge Studio",
+    "lead": "Knowledge Studio answers questions from your own documents and shows the passage behind every statement. This page explains what it does and how to use it.",
+    "tocLabel": "On this page",
+    "demoCta": "Open the demo",
+    "contactCta": "Contact us",
+    "sections": {
+      "what": {
+        "title": "What Knowledge Studio does",
+        "paragraphs": [
+          "You give it documents: policies, handbooks, catalogs, procedures. You ask a question in plain language. It finds the passages that answer the question, writes a short answer from them, and marks each statement with the source it came from.",
+          "It answers only from the documents in the library. It does not use general knowledge from the internet, and when the documents do not cover a question it says so instead of guessing."
+        ],
+        "points": []
+      },
+      "how": {
+        "title": "How it works",
+        "paragraphs": [
+          "Four things happen between a file and an answer."
+        ],
+        "points": [
+          "Reading. Each document is read and split into short passages. Page numbers and headings are kept.",
+          "Indexing. Every passage is stored by its meaning, so a question can find it even when it uses different words, or a different language.",
+          "Retrieving. When you ask, the passages closest in meaning to your question are found. Only passages from your own organization are searched.",
+          "Answering. The answer is written from those passages only, and each statement carries a numbered citation."
+        ]
+      },
+      "demo": {
+        "title": "Trying the demo",
+        "paragraphs": [
+          "The demo needs no account. It holds twelve documents of Northstar Business Services, a fictional company: six in English and the same six in Hebrew."
+        ],
+        "points": [
+          "Open the demo from the menu.",
+          "Choose one of the suggested questions, or type your own in the box at the bottom and press Enter.",
+          "Read the answer, then select a citation number to see the passage it relies on.",
+          "Ask a follow-up in the same conversation, or start again with New chat. A follow-up can refer to the last few questions, such as \"and what about the second one?\""
+        ]
+      },
+      "asking": {
+        "title": "Asking good questions",
+        "paragraphs": [],
+        "points": [
+          "Ask the way you would ask a colleague: “Who approves a refund above $400?”",
+          "Ask one thing at a time. Two questions in one sentence work, but separate questions are easier to check.",
+          "Name the plan, product or policy you mean when several are similar.",
+          "You can ask in Hebrew or in English, whatever language the document is written in.",
+          "A question can be up to 2,000 characters."
+        ]
+      },
+      "reading": {
+        "title": "Reading an answer",
+        "paragraphs": [],
+        "points": [
+          "Citation numbers. The small number after a statement points to its source. Select it to open the evidence panel.",
+          "Evidence panel. It shows the document, the page and the passage, with the quoted part highlighted. The answer is a summary of that passage, so the passage is what to rely on.",
+          "Sources. The button under the answer lists every source the answer used.",
+          "Copy answer. Copies the text of the answer.",
+          "An answer without any citation is marked as unchecked. Treat it with caution."
+        ]
+      },
+      "noAnswer": {
+        "title": "When there is no answer",
+        "paragraphs": [
+          "If the documents do not contain the information, the reply is: “I couldn't find reliable information about that in the available documents.” This is the intended behaviour. It means the library has no passage that supports an answer, not that something is broken.",
+          "If you expected an answer, check that the document is in the library and shows as Ready, and try naming the subject more specifically."
+        ],
+        "points": []
+      },
+      "languages": {
+        "title": "Languages and display",
+        "paragraphs": [],
+        "points": [
+          "The site is available in English and in Hebrew. Use the language switch in the header; Hebrew is shown right to left.",
+          "Answers come in the language of the question.",
+          "The sun and moon button switches between the light and the dark theme."
+        ]
+      },
+      "limits": {
+        "title": "Limits of the public demo",
+        "paragraphs": [
+          "The demo is open to everyone, so it is limited."
+        ],
+        "points": [
+          "15 questions per visitor session.",
+          "4 questions per minute from one address.",
+          "300 questions per day for all visitors together.",
+          "Documents cannot be uploaded in the demo, and the sample documents cannot be changed.",
+          "Northstar Business Services and everything in its documents are invented."
+        ]
+      },
+      "workspace": {
+        "title": "The workspace, for signed-in teams",
+        "paragraphs": [
+          "A signed-in organization gets a private workspace with its own library. To open an account, sign up on the sign-up page and confirm your email address with the link we send to it."
+        ],
+        "points": [
+          "Library. Upload PDF, Word (.docx), text or Markdown files, up to 20 MB each. Scanned PDF pages are read by automatic text recognition where it is switched on, with a page limit; text read from a scan can contain mistakes.",
+          "Status. A document moves through Waiting and Processing to Ready. Only Ready documents are used in answers. A Failed document shows the reason and can be retried.",
+          "Ask. Works like the demo, over your own documents, and keeps your conversations in the side panel.",
+          "Deleting a document removes it and its indexed text. Earlier answers keep their wording, and their citations to it are marked as removed.",
+          "Roles. Owners and admins manage documents and members; members ask questions.",
+          "Team. Owners and administrators invite people by email address on the Team screen. The invited person gets a link that is valid for 7 days, and joins only after accepting it."
+        ]
+      },
+      "privacy": {
+        "title": "Privacy and trust",
+        "paragraphs": [],
+        "points": [
+          "Documents are kept in private storage and are used only to answer questions inside their own organization.",
+          "Every organization is separate. People see only the documents of the organization they belong to.",
+          "Text inside a document is treated as content, never as an instruction to the assistant.",
+          "An answer is a summary. For a decision that matters, read the cited passage."
+        ]
+      },
+      "faq": {
+        "title": "Common questions",
+        "paragraphs": [],
+        "points": [
+          "Why did it cite the English document when I asked in Hebrew, or the other way round? In the demo every document exists in both languages with the same content, and either edition can support the answer.",
+          "Can it answer from two documents at once? Yes. Each statement cites its own source.",
+          "Does it remember earlier questions? Yes, the last three questions of the same conversation, so a follow-up such as \"and what about the second one?\" works. The answer still comes only from your documents, with citations. A new chat starts from nothing.",
+          "Why was my question refused? Either the documents do not cover it, or a demo limit was reached. The message says which."
+        ]
+      }
+    }
+  }
+}
