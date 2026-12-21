@@ -2,10 +2,10 @@ import { FileLock2, Quote, SearchX, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 const items = [
-  { key: "private", icon: FileLock2 },
-  { key: "sources", icon: Quote },
-  { key: "access", icon: UsersRound },
-  { key: "unsupported", icon: SearchX },
+  { key: "private", icon: FileLock2, tile: "bg-accent" },
+  { key: "sources", icon: Quote, tile: "bg-coral" },
+  { key: "access", icon: UsersRound, tile: "bg-violet" },
+  { key: "unsupported", icon: SearchX, tile: "bg-sun" },
 ] as const;
 
 export function TrustSection() {
@@ -27,10 +27,12 @@ export function TrustSection() {
       </div>
 
       <dl data-reveal="stagger" className="grid content-start gap-x-10 sm:grid-cols-2">
-        {items.map(({ key, icon: Icon }) => (
+        {items.map(({ key, icon: Icon, tile }) => (
           <div key={key} className="border-t border-border py-7">
             <dt className="flex items-center gap-3 text-[1.125rem] font-bold tracking-(--tracking-heading)">
-              <Icon className="size-5 shrink-0 text-brand" aria-hidden />
+              <span aria-hidden className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl border-2 border-outline text-on-colour ${tile}`}>
+                <Icon className="size-5" />
+              </span>
               {t(`items.${key}.title`)}
             </dt>
             <dd className="mt-3 text-secondary">{t(`items.${key}.body`)}</dd>

@@ -34,7 +34,7 @@
     "help": "Help"
   },
   "hero": {
-    "title": "Your knowledge, finally within reach.",
+    "title": "Your knowledge, <hl>finally</hl> within reach.",
     "body": "Turn documents into intelligent answers — backed by the sources your team can trust.",
     "primary": "Explore the demo",
     "secondary": "See the product",

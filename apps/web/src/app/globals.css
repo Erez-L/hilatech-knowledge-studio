@@ -19,6 +19,11 @@
   --lime-400: #c7f36d; /* Signal Lime */
   --lime-300: #d8f79a;
   --lime-200: #e6fabf;
+  /* Supporting colours, used for illustration and for telling teams apart */
+  --coral-400: #ff8a65;
+  --violet-400: #8f7cf7;
+  --sun-400: #ffd166;
+  --teal-400: #5fd0c1;
   --porcelain: #f6f7f3;
   --mist: #e4e9e3;
   --white: #ffffff;
@@ -125,6 +130,17 @@
 
   --logo-page: var(--ink-800);
 
+  --coral: var(--coral-400);
+  --coral-tint: #ffe6dc;
+  --violet: var(--violet-400);
+  --violet-tint: #ece8ff;
+  --sun: var(--sun-400);
+  --sun-tint: #fff3cf;
+  --teal: var(--teal-400);
+  --teal-tint: #d9f2ee;
+  --on-colour: var(--ink-800);
+  --outline: var(--ink-800);
+
   --stage: var(--ink-800);
   --stage-raised: var(--ink-700);
   --stage-border: #2f4a44;
@@ -186,6 +202,12 @@
 
   --logo-page: #2a4640;
 
+  --coral-tint: #3b231b;
+  --violet-tint: #27224a;
+  --sun-tint: #382d10;
+  --teal-tint: #14342f;
+  --outline: #4a655d;
+
   --stage: #080f0e;
   --stage-raised: #111c1a;
   --stage-border: #223530;
@@ -235,6 +257,16 @@
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
   --color-danger-surface: var(--danger-surface);
+  --color-coral: var(--coral);
+  --color-coral-tint: var(--coral-tint);
+  --color-violet: var(--violet);
+  --color-violet-tint: var(--violet-tint);
+  --color-sun: var(--sun);
+  --color-sun-tint: var(--sun-tint);
+  --color-teal: var(--teal);
+  --color-teal-tint: var(--teal-tint);
+  --color-on-colour: var(--on-colour);
+  --color-outline: var(--outline);
   --color-stage: var(--stage);
   --color-stage-raised: var(--stage-raised);
   --color-stage-border: var(--stage-border);
@@ -743,6 +775,61 @@
 }
 @keyframes page-mark-in {
   from { opacity: 0; transform: scaleX(0.6); }
+}
+
+/* -------------------------------------------------------------------------
+   8b. Landing page colour and illustration. The shapes are decoration: the
+       page reads the same without them, and they stand still unless
+       `html[data-motion]` is set (never for reduced motion).
+   ------------------------------------------------------------------------- */
+.title-mark {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 100% 38%;
+  padding-inline: 0.12em;
+  margin-inline: -0.12em;
+  border-radius: 0.12em;
+  white-space: nowrap;
+}
+[data-theme="dark"] .title-mark {
+  background-image: linear-gradient(color-mix(in srgb, var(--lime-400) 45%, transparent), color-mix(in srgb, var(--lime-400) 45%, transparent));
+}
+[dir="rtl"] .title-mark { background-position: 100% 88%; }
+[data-motion] .title-mark {
+  animation: title-mark 1100ms 500ms var(--ease-out) both;
+}
+@keyframes title-mark {
+  from { background-size: 0% 38%; }
+}
+
+.cta-pop {
+  box-shadow: 0 5px 0 var(--ink-950);
+}
+.cta-pop:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink-950); }
+.cta-pop:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink-950); }
+[data-theme="dark"] .cta-pop { box-shadow: 0 5px 0 var(--lime-400); }
+[data-theme="dark"] .cta-pop:hover { box-shadow: 0 7px 0 var(--lime-400); }
+[data-theme="dark"] .cta-pop:active { box-shadow: 0 2px 0 var(--lime-400); }
+
+.decor { position: absolute; pointer-events: none; }
+[data-motion] .decor-bob { animation: decor-bob 6s var(--ease-in-out) infinite; }
+[data-motion] .decor-bob[data-late] { animation-delay: -2.4s; animation-duration: 7.5s; }
+@keyframes decor-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -0.9rem; }
+}
+[data-motion] .decor-spin { animation: decor-spin 28s linear infinite; transform-origin: center; }
+@keyframes decor-spin { to { rotate: 360deg; } }
+
+.colour-card {
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out);
+}
+[data-motion] .colour-card:hover {
+  transform: translateY(-6px) rotate(-0.5deg);
+  box-shadow: 7px 7px 0 var(--card-colour, var(--outline));
 }
 
 /* -------------------------------------------------------------------------
