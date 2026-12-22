@@ -28,6 +28,7 @@ import {
 import { AppError, isAppError, log, type ErrorCode } from "@hilatech-ks/shared";
 import { actorFields, type Actor, type IngestionJobData, type Services } from "./services.ts";
 import { newStorageKey } from "./storage.ts";
+import { displayTitle } from "./title.ts";
 import { reserveAiBudget, settleAiBudget } from "./budget.ts";
 
 /** Failures that will not succeed on retry: the file itself is the problem. */
@@ -37,16 +38,6 @@ const PERMANENT: ReadonlySet<ErrorCode> = new Set([
   "budget_exceeded", // retrying today cannot help; the owner retries after the budget resets
 ]);
 export const isPermanentFailure = (error: unknown) => isAppError(error) && PERMANENT.has(error.code);
-
-function displayTitle(filename: string): { title: string; filename: string } {
-  // Keep only the last path segment, drop control characters, bound the length.
-  const base = filename.split(/[\\/]/).pop() ?? "";
-  const clean = base.replace(/[\u0000-\u001F\u007F‪-‮⁦-⁩]/g, "").trim().slice(0, 255) || "document";
-  // A readable title from the file name: "refund-and_policy.pdf" → "Refund and policy".
-  const stem = clean.replace(/\.[A-Za-z0-9]{1,8}$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim() || clean;
-  const title = stem.charAt(0).toLocaleUpperCase() + stem.slice(1);
-  return { title: title.slice(0, 255), filename: clean };
-}
 
 /**
  * Accepts an upload: validates it on the server, stores it privately, records

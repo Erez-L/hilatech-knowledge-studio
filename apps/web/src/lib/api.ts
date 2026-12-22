@@ -160,11 +160,23 @@ export type Scope = "app" | "demo";
  */
 export function createApi(scope: Scope) {
   const base = scope === "demo" ? "/api/v1/demo" : "/api/v1";
-  const demoStatus = (signal?: AbortSignal) =>
-    get<{ available: boolean; me?: Me; documents?: DocumentView[] }>(base, signal).then((status) => {
-      if (!status.available || !status.me) throw new ApiError("not_configured", 503);
-      return status as { available: true; me: Me; documents: DocumentView[] };
-    });
+  type DemoStatus = { available: true; me: Me; documents: DocumentView[] };
+  // The account and the documents come from the same answer. Two readers that ask at the same time share one request.
+  let demoRequest: Promise<DemoStatus> | null = null;
+  const demoStatus = async (signal?: AbortSignal) => {
+    demoRequest ??= get<{ available: boolean; me?: Me; documents?: DocumentView[] }>(base)
+      .then((status) => {
+        if (!status.available || !status.me) throw new ApiError("not_configured", 503);
+        return status as DemoStatus;
+      })
+      .finally(() => {
+        demoRequest = null;
+      });
+    // Not passed to the shared request: one reader leaving must not cancel it for the other.
+    const status = await demoRequest;
+    signal?.throwIfAborted();
+    return status;
+  };
   return {
   scope,
   urls: {
