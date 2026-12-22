@@ -8,7 +8,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, type DocumentView, type MessageView, type SourceView } from "@/lib/api";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { cn } from "@/lib/cn";
+import { AskArt } from "@/components/shared/illustrations";
 import { LogoMark } from "@/components/shared/logo";
+import { TONES, toneAt } from "@/components/shared/tones";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ChatComposer } from "@/components/workspace/chat-composer";
@@ -87,6 +90,7 @@ export function AskWorkspace() {
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const counter = useRef(0);
+  const evidenceToggle = useRef<HTMLButtonElement>(null);
   const localId = () => `local-${++counter.current}`;
 
   const busy = messages.some((m) => m.role === "assistant" && m.status === "streaming");
@@ -232,6 +236,21 @@ export function AskWorkspace() {
   const closeEvidence = () => setEvidence((current) => ({ ...current, open: false }));
   const hasEvidence = evidence.messageId !== null;
 
+  // The side panel is not a dialog, so Escape is handled here. Anything opened on top of it closes first.
+  const sidePanelOpen = inlineEvidence && evidence.open && hasEvidence;
+  useEffect(() => {
+    if (!sidePanelOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], #project-panel")) return;
+      const inside = document.getElementById("evidence-region")?.contains(document.activeElement);
+      setEvidence((current) => ({ ...current, open: false }));
+      if (inside) evidenceToggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sidePanelOpen]);
+
   const panel = (
     <SourceViewer
       sources={sources}
@@ -262,6 +281,7 @@ export function AskWorkspace() {
           <span className="flex-1" />
           {hasEvidence && (
             <Button
+              ref={evidenceToggle}
               variant={evidence.open ? "outline" : "ghost"}
               size="sm"
               aria-expanded={evidence.open}
@@ -435,6 +455,9 @@ function EmptyState({
   return (
     <div className="ruled-ground -mx-4 flex flex-1 flex-col px-4 sm:-mx-8 sm:px-8">
       <div className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col justify-center py-10">
+        <span aria-hidden className="art-bob mb-4 block w-24">
+          <AskArt />
+        </span>
         <h1 className="text-app-title leading-(--leading-heading) font-extrabold tracking-(--tracking-heading)">
           {demo ? t("demo.emptyTitle") : noDocuments ? t("empty.noDocsTitle") : t("empty.title")}
         </h1>
@@ -471,14 +494,14 @@ function EmptyState({
             {suggestions.length > 0 && (
               <>
                 <h2 className="mb-3 text-label font-semibold text-tertiary">{t("demo.suggestionsTitle")}</h2>
-                <ul className="mb-10 border-b border-border">
-                  {suggestions.map((key) => (
-                    <li key={key} className="border-t border-border">
+                <ul className="mb-10 grid gap-3 sm:grid-cols-2">
+                  {suggestions.map((key, index) => (
+                    <li key={key}>
                       <button
                         type="button"
                         data-suggested-question={key}
                         onClick={() => onAsk(t(`demo.suggestions.${key}`))}
-                        className="group w-full py-4 text-start text-[1.0625rem] leading-snug font-semibold"
+                        className={cn("group h-full w-full rounded-panel rounded-ee-sm px-4 py-3.5 text-start text-body leading-snug font-semibold", TONES[toneAt(index)].tint)}
                       >
                         <span className="mark-evidence bg-size-[0%_100%]! transition-[background-size] duration-300 ease-out group-hover:bg-size-[100%_100%]! group-focus-visible:bg-size-[100%_100%]!">
                           {t(`demo.suggestions.${key}`)}

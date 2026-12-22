@@ -1,7 +1,9 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { citationsAfterPunctuation } from "@/lib/answer-text";
 import { cn } from "@/lib/cn";
+import { KeepTogether } from "@/components/shared/keep-together";
 import { CitationChip } from "@/components/shared/citation-chip";
 
 type Props = {
@@ -45,11 +47,11 @@ export function MarkdownAnswer({ content, numbers, activeLabel, onCite, citation
         );
       }
       if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
-      return <Fragment key={index}>{part}</Fragment>;
+      return <KeepTogether key={index} text={part} />;
     });
 
   const blocks: ReactNode[] = [];
-  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const lines = citationsAfterPunctuation(content.replace(/\r\n?/g, "\n")).split("\n");
   const isRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
   const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
   const listItem = (line: string) => line.match(/^\s*(?:([-*•])|(\d{1,3})[.)])\s+(.*)$/);

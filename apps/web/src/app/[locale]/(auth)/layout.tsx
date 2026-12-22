@@ -44,8 +44,12 @@ export default function AuthLayout({ children, params }: { children: ReactNode; 
 
       {/* Brand panel: the product's idea in one image — a quoted passage, marked. */}
       <aside aria-hidden className="relative hidden overflow-hidden bg-stage text-on-stage lg:flex lg:flex-col lg:justify-between lg:p-14">
-        <p className="type-h2 max-w-[14ch]">{t("panelLine")}</p>
-        <div className="paper ms-auto w-full max-w-[26rem] rotate-1 p-7 [--paper:#ffffff] [--border:#d6ddd5] [--foreground:#172623] [--highlight:#c7f36d]">
+        <span className="decor art-bob end-[12%] top-[34%] size-20 rotate-12 rounded-3xl bg-coral" />
+        <span className="decor art-bob start-[10%] top-[52%] size-12 rounded-full bg-sun [animation-delay:-2s]" />
+        <span className="decor art-bob end-[36%] top-[46%] size-10 -rotate-12 rounded-xl bg-violet [animation-delay:-4s]" />
+        <span className="decor -bottom-24 -start-20 size-80 rounded-full bg-teal/20" />
+        <p className="type-h2 relative max-w-[14ch]">{t("panelLine")}</p>
+        <div className="paper relative ms-auto w-full max-w-[26rem] rotate-1 p-7 [--paper:#ffffff] [--border:#d6ddd5] [--foreground:#172623] [--highlight:#c7f36d]">
           <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-border pb-3 text-[#172623]">
             <span className="text-label font-semibold">{t("panelSource")}</span>
             <span className="type-meta text-[#5c6b66]">7</span>

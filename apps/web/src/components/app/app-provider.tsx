@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { ApiError, createApi, storeOrganizationId, storeProjectId, type Api, type ConversationView, type Me, type ProjectView, type Scope } from "@/lib/api";
 
@@ -36,6 +36,12 @@ export function useApp(): AppState {
 
 export function AppProvider({ children, scope = "app" }: { children: ReactNode; scope?: Scope }) {
   const router = useRouter();
+  // The router object changes on every navigation. Kept in a ref, so a navigation does not
+  // rebuild the callbacks below and with them repeat the initial requests.
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
   const api = useMemo(() => createApi(scope), [scope]);
   const homePath = scope === "demo" ? "/demo" : "/app";
   const [me, setMe] = useState<Me | null>(null);
@@ -57,12 +63,12 @@ export function AppProvider({ children, scope = "app" }: { children: ReactNode; 
           } catch {
             /* storage unavailable: stay on the page */
           }
-        } else router.replace("/sign-in");
+        } else routerRef.current.replace("/sign-in");
         return true;
       }
       return false;
     },
-    [router, scope],
+    [scope],
   );
 
   const refreshConversations = useCallback(async () => {

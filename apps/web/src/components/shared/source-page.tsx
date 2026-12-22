@@ -52,7 +52,7 @@ export function SourcePage({
     >
       {showHeader && (
         <header className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
-          <span className="truncate-start text-label font-semibold">{doc.title[locale]}</span>
+          <span className={cn("text-label font-semibold", size === "md" ? "truncate-start" : "line-clamp-3 leading-snug")}>{doc.title[locale]}</span>
           <span className="type-meta shrink-0 text-tertiary">{locatorLabel(doc, passage.locator)}</span>
         </header>
       )}

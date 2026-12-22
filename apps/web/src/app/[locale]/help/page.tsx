@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { use } from "react";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { MarketingHeader } from "@/components/marketing/marketing-header";
+import { VerifyArt } from "@/components/shared/illustrations";
+import { TONES, toneAt } from "@/components/shared/tones";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
@@ -34,18 +36,23 @@ export default function HelpPage({ params }: { params: Promise<{ locale: string 
       </a>
       <MarketingHeader standalone />
       <main id="main" className="page-container py-(--space-section)">
-        <header className="max-w-[46rem]">
-          <p className="type-meta text-tertiary">{t("eyebrow")}</p>
-          <h1 className="type-h2 mt-3">{t("title")}</h1>
-          <p className="type-lead mt-5">{t("lead")}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href="/demo">{t("demoCta")}</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <a href={`/${locale}#contact`}>{t("contactCta")}</a>
-            </Button>
+        <header className="flex items-center justify-between gap-10 rounded-stage bg-sun-tint p-6 sm:p-10">
+          <div className="max-w-[46rem]">
+            <p className="type-meta text-secondary">{t("eyebrow")}</p>
+            <h1 className="type-h2 mt-3">{t("title")}</h1>
+            <p className="type-lead mt-5">{t("lead")}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild>
+                <Link href="/demo">{t("demoCta")}</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <a href={`/${locale}#contact`}>{t("contactCta")}</a>
+              </Button>
+            </div>
           </div>
+          <span className="art-bob hidden w-48 shrink-0 lg:block">
+            <VerifyArt />
+          </span>
         </header>
 
         <div className="mt-14 grid gap-x-16 gap-y-10 wide:grid-cols-[minmax(0,15rem)_minmax(0,46rem)]">
@@ -63,13 +70,14 @@ export default function HelpPage({ params }: { params: Promise<{ locale: string 
           </nav>
 
           <div>
-            {sections.map((key) => {
+            {sections.map((key, index) => {
               const paragraphs = t.raw(`sections.${key}.paragraphs`) as string[];
               const points = t.raw(`sections.${key}.points`) as string[];
               const List = ordered.has(key) ? "ol" : "ul";
               return (
                 <section key={key} id={key} aria-labelledby={`${key}-title`} className="scroll-mt-24 border-t border-border py-9 first:border-t-0 first:pt-0">
-                  <h2 id={`${key}-title`} className="text-[1.375rem] font-bold tracking-(--tracking-heading)">
+                  <h2 id={`${key}-title`} className="flex items-center gap-3 text-[1.375rem] font-bold tracking-(--tracking-heading)">
+                    <span aria-hidden className={`size-3.5 shrink-0 rounded-[0.3rem] ${TONES[toneAt(index)].solid}`} />
                     {t(`sections.${key}.title`)}
                   </h2>
                   {paragraphs.map((text) => (

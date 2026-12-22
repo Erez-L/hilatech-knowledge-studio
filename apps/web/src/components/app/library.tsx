@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { ApiError, type DocumentView } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { FileGlyph } from "@/components/shared/file-glyph";
+import { AddArt } from "@/components/shared/illustrations";
+import { PageBanner } from "@/components/shared/tones";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -188,8 +190,7 @@ export function Library() {
 
       <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
         <div className="app-rise mx-auto w-full max-w-[68rem] px-4 py-8 sm:px-8 sm:py-10">
-          <h1 className="text-app-title leading-(--leading-heading) font-extrabold tracking-(--tracking-heading)">{t("title")}</h1>
-          <p className="mt-2 max-w-[44rem] text-secondary">{t("body")}</p>
+          <PageBanner tone="violet" title={t("title")} body={t("body")} art={<AddArt />} />
 
           {me?.organization.kind !== "demo" && documents !== null && documents.length === 0 && !search ? <GuideSteps className="mt-8" /> : null}
 
@@ -206,7 +207,7 @@ export function Library() {
                 dragging ? "border-foreground bg-highlight" : "border-border-strong bg-surface",
               )}
             >
-              <span className={cn("inline-flex size-12 shrink-0 items-center justify-center rounded-control transition-colors", dragging ? "bg-accent text-on-accent" : "bg-sunken text-secondary")}>
+              <span className={cn("inline-flex size-12 shrink-0 items-center justify-center rounded-control transition-colors", dragging ? "bg-accent text-on-accent" : "bg-violet text-on-colour")}>
                 <CloudUpload className="size-6" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
@@ -313,7 +314,7 @@ export function Library() {
               )
             ) : (
               <>
-                <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_14rem_5.5rem_7rem_7.5rem] gap-4 border-b border-foreground pb-2 text-label font-semibold text-tertiary lg:grid">
+                <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_13rem_5.5rem_7rem_10.5rem] gap-4 border-b border-foreground pb-2 text-label font-semibold text-tertiary lg:grid">
                   <span>{t("columns.document")}</span>
                   <span>{t("columns.status")}</span>
                   <span>{t("columns.size")}</span>
@@ -325,7 +326,7 @@ export function Library() {
                     <li
                       key={doc.id}
                       data-document-status={doc.status}
-                      className="app-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border py-4 lg:grid-cols-[minmax(0,1fr)_14rem_5.5rem_7rem_7.5rem]"
+                      className="app-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border py-4 lg:grid-cols-[minmax(0,1fr)_13rem_5.5rem_7rem_10.5rem]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <FileGlyph kind={kindOf(doc.fileType)} />
@@ -342,7 +343,7 @@ export function Library() {
                       </div>
                       <p className="order-4 text-label text-secondary lg:order-none">
                         <span className="sr-only">{t("columns.size")}: </span>
-                        {size(doc.sizeBytes)}
+                        <bdi dir="ltr">{size(doc.sizeBytes)}</bdi>
                       </p>
                       <p className="order-5 text-end text-label text-secondary lg:order-none lg:text-start">
                         <span className="sr-only">{t("columns.added")}: </span>
@@ -526,20 +527,20 @@ function IconAction({ label, onClick, danger, children }: { label: string; onCli
 }
 
 /**
- * A row action with its name written next to the icon from the small breakpoint up (on a phone,
- * the icon alone). The accessible name is the same words plus the document, so it matches what
+ * A row action. Its name is written next to the icon while the row has room for it; on a phone and
+ * in the table layout of wide screens the icon stands alone, with the name on hover. The accessible name is the same words plus the document, so it matches what
  * is shown: "View: Refund policy".
  */
 function TextAction({ text, subject, onClick, children }: { text: string; subject: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
-      title={text}
+      title={`${text}: ${subject}`}
       onClick={onClick}
       className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-control px-2 text-label font-semibold text-secondary transition-colors hover:bg-hover hover:text-foreground"
     >
       {children}
-      <span className="whitespace-nowrap max-sm:sr-only">{text}</span>
+      <span className="whitespace-nowrap max-sm:sr-only lg:sr-only">{text}</span>
       <span className="sr-only">: {subject}</span>
     </button>
   );

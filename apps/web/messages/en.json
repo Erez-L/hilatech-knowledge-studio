@@ -30,11 +30,12 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "menuTitle": "Menu",
+    "openApp": "Open workspace",
     "signIn": "Sign in",
     "help": "Help"
   },
   "hero": {
-    "title": "Your knowledge, finally within reach.",
+    "title": "Your knowledge, <hl>finally</hl> within reach.",
     "body": "Turn documents into intelligent answers — backed by the sources your team can trust.",
     "primary": "Explore the demo",
     "secondary": "See the product",
@@ -579,6 +580,7 @@
       "workingHint": "Reading the whole document. This can take up to a minute.",
       "loading": "Loading the document…",
       "missing": "This document isn't available.",
+      "missingBody": "It may have been deleted, or moved to another project.",
       "summaryLabel": "Summary",
       "textLabel": "Document text",
       "sample": "Sample output from a test double, not AI.",
