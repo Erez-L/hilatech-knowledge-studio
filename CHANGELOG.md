@@ -4,6 +4,8 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-22
+
 ### Changed
 
 - Landing page colour and illustration. Four supporting colours (coral, violet, sun yellow, teal) join the ink and lime. The hero marks two words of the title in lime and has coloured document shapes and a sun behind the illustration; the main button is coral. The three steps are tinted cards with a small drawing each, the team list is four cards with one colour per team, and the trust points have coloured icon tiles. The shapes move slowly and the cards lift on hover; all motion is off for visitors who ask for reduced motion. Light and dark themes.
