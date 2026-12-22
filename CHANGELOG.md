@@ -4,6 +4,8 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-22
+
 ### Added
 
 - English subtitles for the promo video, translating the Hebrew text on screen. On by default on the English page.
