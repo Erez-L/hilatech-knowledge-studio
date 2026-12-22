@@ -4,6 +4,7 @@ import { FolderOpen, Highlighter, MessagesSquare, ShieldCheck, Upload } from "lu
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { TONES, toneAt } from "@/components/shared/tones";
 
 const STEPS = [
   { key: "project", Icon: FolderOpen },
@@ -31,13 +32,13 @@ export function GuideSteps({ className, compact = false }: { className?: string;
       </div>
       <ol className={cn("mt-4 grid gap-3", compact ? "sm:grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-5")}>
         {STEPS.map(({ key, Icon }, index) => (
-          <li key={key} className="flex gap-3 rounded-control bg-sunken p-3.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-control bg-surface text-foreground shadow-raised">
+          <li key={key} className={cn("flex gap-3 rounded-control p-3.5", TONES[toneAt(index)].tint)}>
+            <span className={cn("grid size-9 shrink-0 place-items-center rounded-control text-on-colour", TONES[toneAt(index)].solid)}>
               <Icon className="size-4.5" aria-hidden />
             </span>
             <span className="min-w-0">
               <span className="block text-small font-semibold">
-                <span className="text-tertiary">{index + 1}. </span>
+                <span className="text-secondary">{index + 1}. </span>
                 {t(`${key}.title`)}
               </span>
               <span className="mt-0.5 block text-label leading-relaxed text-secondary">{t(`${key}.body`)}</span>

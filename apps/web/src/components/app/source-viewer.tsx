@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DocumentContent, SourceView } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { FileGlyph } from "@/components/shared/file-glyph";
+import { KeepTogether } from "@/components/shared/keep-together";
 import { Button } from "@/components/ui/button";
 import { useApp } from "./app-provider";
 
@@ -98,7 +99,7 @@ export function SourceViewer({ sources, selectedLabel, onSelectSource, target, o
                       </span>
                       {source.excerpt && (
                         <span dir="auto" className="mt-1 line-clamp-2 text-label leading-relaxed text-secondary">
-                          {source.excerpt}
+                          <KeepTogether text={source.excerpt} />
                         </span>
                       )}
                     </span>
@@ -333,10 +334,10 @@ function DocumentView({
                       <p dir="auto" className="whitespace-pre-line">
                         {cited ? (
                           <mark ref={markRef} className="mark-evidence" data-active>
-                            {text}
+                            <KeepTogether text={text} />
                           </mark>
                         ) : (
-                          text
+                          <KeepTogether text={text} />
                         )}
                       </p>
                     </div>

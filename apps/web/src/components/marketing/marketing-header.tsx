@@ -4,6 +4,7 @@ import { Menu } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { Logo } from "@/components/shared/logo";
@@ -28,6 +29,20 @@ export function MarketingHeader({ standalone = false }: { standalone?: boolean }
   const sectionHref = (hash: string) => (standalone ? `/${locale}${hash}` : hash);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  // The public pages are the same for everyone; whether this visitor has a session is asked afterwards.
+  useEffect(() => {
+    let current = true;
+    authClient
+      .getSession()
+      .then(({ data }) => current && setSignedIn(Boolean(data)))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, []);
+  const account = signedIn ? ({ href: "/app", label: t("openApp") } as const) : ({ href: "/sign-in", label: t("signIn") } as const);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -45,11 +60,11 @@ export function MarketingHeader({ standalone = false }: { standalone?: boolean }
       )}
     >
       <div className="page-container flex h-18 items-center justify-between gap-4">
-        <Link href="/" className="rounded-control">
+        <Link href="/" className="shrink-0 rounded-control">
           <Logo />
         </Link>
 
-        <nav aria-label={t("label")} className="hidden lg:block">
+        <nav aria-label={t("label")} className="hidden wide:block">
           <ul className="flex items-center gap-1">
             {sections.slice(0, 3).map((item) => (
               <li key={item.key}>
@@ -79,8 +94,8 @@ export function MarketingHeader({ standalone = false }: { standalone?: boolean }
         <div className="flex items-center gap-1">
           <LanguageSwitcher className="hidden sm:inline-flex" />
           <ThemeSwitcher className="hidden sm:inline-flex" />
-          <Link href="/sign-in" className={cn(navLinkClass, "hidden sm:inline-flex")}>
-            {t("signIn")}
+          <Link href={account.href} className={cn(navLinkClass, "hidden sm:inline-flex")}>
+            {account.label}
           </Link>
           <Button asChild className="ms-2 hidden sm:inline-flex">
             <Link href="/demo">{t("cta")}</Link>
@@ -88,7 +103,7 @@ export function MarketingHeader({ standalone = false }: { standalone?: boolean }
 
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("openMenu")}>
+              <Button variant="ghost" size="icon" className="wide:hidden" aria-label={t("openMenu")}>
                 <Menu aria-hidden />
               </Button>
             </SheetTrigger>
@@ -126,7 +141,7 @@ export function MarketingHeader({ standalone = false }: { standalone?: boolean }
                   <Link href="/demo">{t("cta")}</Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="mt-3 w-full">
-                  <Link href="/sign-in">{t("signIn")}</Link>
+                  <Link href={account.href}>{account.label}</Link>
                 </Button>
               </nav>
             </SheetContent>
@@ -138,4 +153,4 @@ export function MarketingHeader({ standalone = false }: { standalone?: boolean }
 }
 
 const navLinkClass =
-  "inline-flex h-11 items-center rounded-control px-3 text-small font-semibold text-secondary transition-colors hover:text-foreground";
+  "inline-flex h-11 items-center whitespace-nowrap rounded-control px-3 max-xl:px-2 text-small font-semibold text-secondary transition-colors hover:text-foreground";

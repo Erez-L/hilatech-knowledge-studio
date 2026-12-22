@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { LostArt } from "@/components/shared/illustrations";
 import { Logo } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +14,9 @@ export default function NotFound() {
         </Link>
       </div>
       <div className="page-container flex flex-1 flex-col justify-center pb-24">
+        <span className="art-bob mb-6 block w-40">
+          <LostArt />
+        </span>
         <p className="type-meta text-tertiary">404</p>
         <h1 className="type-h2 mt-3 max-w-[16ch]">{t("title")}</h1>
         <p className="type-lead mt-4 max-w-[32rem]">{t("body")}</p>

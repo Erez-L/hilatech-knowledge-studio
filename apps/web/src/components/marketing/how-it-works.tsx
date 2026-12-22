@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Locale } from "@/i18n/routing";
 import { documents, getPassage } from "@/sample/northstar";
 import { FileGlyph } from "@/components/shared/file-glyph";
+import { AddArt, AskArt, VerifyArt } from "@/components/shared/illustrations";
 
 export function HowItWorks() {
   const t = useTranslations("how");
@@ -108,50 +109,5 @@ export function HowItWorks() {
         ))}
       </ol>
     </section>
-  );
-}
-
-const artProps = {
-  viewBox: "0 0 96 72",
-  fill: "none",
-  stroke: "var(--ink-800)",
-  strokeWidth: 2.5,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-function AddArt() {
-  return (
-    <svg {...artProps}>
-      <rect x="16" y="30" width="64" height="36" rx="7" fill="var(--sun)" />
-      <path d="M16 37v-7a5 5 0 0 1 5-5h18l7 7" />
-      <rect x="35" y="4" width="26" height="33" rx="4" fill="var(--violet)" />
-      <path d="M41 14h14M41 21h14M41 28h8" stroke="#fff" />
-    </svg>
-  );
-}
-
-function AskArt() {
-  return (
-    <svg {...artProps}>
-      <path d="M12 8h48a7 7 0 0 1 7 7v20a7 7 0 0 1-7 7H32L20 52V42h-8a7 7 0 0 1-7-7V15a7 7 0 0 1 7-7z" fill="var(--coral)" />
-      <path d="M30 21a6 6 0 1 1 8.5 5.5c-1.6.8-2.5 2-2.5 3.8" />
-      <circle cx="36" cy="35" r="1.2" fill="var(--ink-800)" />
-      <rect x="56" y="40" width="34" height="26" rx="7" fill="var(--lime-400)" />
-      <path d="M63 49h20M63 57h12" />
-    </svg>
-  );
-}
-
-function VerifyArt() {
-  return (
-    <svg {...artProps}>
-      <rect x="12" y="4" width="46" height="62" rx="5" fill="#fff" />
-      <rect x="19" y="31" width="32" height="9" rx="3" fill="var(--lime-400)" stroke="none" />
-      <path d="M20 16h30M20 25h30M20 47h30M20 56h18" />
-      <circle cx="66" cy="40" r="15" fill="var(--teal)" fillOpacity="0.85" />
-      <path d="M77 51l12 12" strokeWidth="5" />
-      <path d="M59 40l5 5 9-10" />
-    </svg>
   );
 }

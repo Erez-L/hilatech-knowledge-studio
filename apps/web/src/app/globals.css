@@ -881,6 +881,9 @@
   background-color: color-mix(in srgb, var(--lime-200) 22%, transparent);
 }
 
+/* Small drawings on the signed-in screens float slowly. */
+.art-bob { animation: decor-bob 7s var(--ease-in-out) infinite; }
+
 /* Buttons give a little under the finger. */
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled):active,

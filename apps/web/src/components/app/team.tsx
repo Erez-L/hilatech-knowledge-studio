@@ -4,6 +4,9 @@ import { LoaderCircle, MailPlus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError, type InvitationView, type MemberView, type Role } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { TeamArt } from "@/components/shared/illustrations";
+import { PageBanner, TONES, toneAt } from "@/components/shared/tones";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { inputClass } from "@/components/ui/field";
@@ -79,6 +82,12 @@ export function Team() {
     event.preventDefault();
     const address = email.trim();
     if (!address) return;
+    // Checked here so the message is in the language of the page; the server checks again.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      setNotice(null);
+      setError(t("errors.validation"));
+      return;
+    }
     void run(async () => {
       await api.invite(address, role, locale);
       setEmail("");
@@ -101,8 +110,7 @@ export function Team() {
 
       <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
         <div className="app-rise mx-auto w-full max-w-[52rem] px-4 py-8 sm:px-8 sm:py-10">
-          <h1 className="text-app-title leading-(--leading-heading) font-extrabold tracking-(--tracking-heading)">{t("title")}</h1>
-          <p className="mt-2 max-w-[44rem] text-secondary">{me ? t("body", { organization: me.organization.name }) : null}</p>
+          <PageBanner tone="teal" title={t("title")} body={me ? t("body", { organization: me.organization.name }) : null} art={<TeamArt />} />
 
           {canManage ? (
             <section aria-labelledby="invite-title" className="mt-8 rounded-panel border border-border bg-surface p-5">
@@ -110,7 +118,7 @@ export function Team() {
                 {t("inviteTitle")}
               </h2>
               <p className="mt-1 text-small text-secondary">{t("inviteBody")}</p>
-              <form onSubmit={invite} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <form noValidate onSubmit={invite} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <label className="flex min-w-0 flex-1 flex-col gap-2">
                   <span className="text-small font-semibold">{t("email")}</span>
                   <input
@@ -212,10 +220,13 @@ export function Team() {
               </div>
             ) : (
               <ul className="mt-3 divide-y divide-border rounded-panel border border-border bg-surface">
-                {members.map((member) => {
+                {members.map((member, index) => {
                   const self = member.userId === me?.user.id;
                   return (
                     <li key={member.userId} className="app-row [--row-edge:0.25rem] flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                      <span aria-hidden className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full text-small font-bold text-on-colour", TONES[toneAt(index)].solid)}>
+                        {[...(member.name || member.email).trim()][0]?.toUpperCase()}
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p dir="auto" className="truncate-start text-small font-semibold">
                           {member.name || member.email}

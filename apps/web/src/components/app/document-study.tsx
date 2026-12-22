@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { ApiError, type DocumentContent, type SummaryView } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { LostArt } from "@/components/shared/illustrations";
+import { KeepTogether } from "@/components/shared/keep-together";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useApp } from "./app-provider";
@@ -102,7 +104,7 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-8">
         <OpenNavigationButton />
         <Link href="/app/library" aria-label={t("back")} className="grid size-10 shrink-0 place-items-center rounded-control text-secondary hover:bg-hover hover:text-foreground">
@@ -132,7 +134,16 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
       {state === "loading" ? (
         <p className="p-8 text-small text-secondary">{t("loading")}</p>
       ) : state === "missing" || !content ? (
-        <p className="p-8 text-small text-secondary">{t("missing")}</p>
+        <div role="status" className="ruled-ground flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+          <span className="art-bob block w-32">
+            <LostArt />
+          </span>
+          <h2 className="type-h3">{t("missing")}</h2>
+          <p className="max-w-[40ch] text-secondary">{t("missingBody")}</p>
+          <Button asChild className="mt-2">
+            <Link href="/app/library">{t("back")}</Link>
+          </Button>
+        </div>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
           <aside className="scroll-quiet min-h-0 overflow-y-auto border-b border-border p-4 sm:p-6 lg:border-e lg:border-b-0" aria-label={t("summaryLabel")}>
@@ -148,10 +159,10 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
               <>
                 {summary.pipelineMode === "sample" ? <p className="mt-3 text-label font-semibold text-tertiary">{t("sample")}</p> : null}
                 {/* The overview is the model's own wording. Since the second reading it is confirmed against the points' sentences; older summaries were not. */}
-                <section aria-labelledby="summary-overview" className="mt-3 rounded-control border border-dashed border-border p-3">
-                  <h3 id="summary-overview" className="text-label font-semibold text-tertiary">{t("overviewLabel")}</h3>
+                <section aria-labelledby="summary-overview" className="mt-3 rounded-control bg-violet-tint p-3.5">
+                  <h3 id="summary-overview" className="text-label font-semibold text-secondary">{t("overviewLabel")}</h3>
                   <p className="mt-1.5 text-small leading-relaxed" dir="auto">{summary.content.overview}</p>
-                  <p className="mt-2 text-label leading-relaxed text-tertiary">{t(summary.content.checked ? "overviewChecked" : "overviewUnverified")}</p>
+                  <p className="mt-2 text-label leading-relaxed text-secondary">{t(summary.content.checked ? "overviewChecked" : "overviewUnverified")}</p>
                 </section>
                 <ol className="mt-4 flex flex-col gap-1.5">
                   {summary.content.points.map((point, index) => (
@@ -194,7 +205,7 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
                 return (
                   <p key={chunk.id} dir="auto" className="text-body leading-(--leading-body) whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {segments(chunk.text, byChunk.get(chunk.id) ?? []).map((segment, i) => {
-                      if (segment.point === null) return <span key={i}>{segment.text}</span>;
+                      if (segment.point === null) return <KeepTogether key={i} text={segment.text} />;
                       const anchor = !first.has(segment.point) && anchorChunk[segment.point] === chunk.id;
                       first.add(segment.point);
                       return (
@@ -203,7 +214,7 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
                           id={anchor ? `highlight-${segment.point}` : undefined}
                           className={cn("rounded-sm bg-highlight px-0.5 text-foreground", active === segment.point && "ring-2 ring-foreground/60")}
                         >
-                          {segment.text}
+                          <KeepTogether text={segment.text} />
                         </mark>
                       );
                     })}

@@ -9,6 +9,22 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 ### Changed
 
 - Landing page colour and illustration. Four supporting colours (coral, violet, sun yellow, teal) join the ink and lime. The hero marks two words of the title in lime and has coloured document shapes and a sun behind the illustration; the main button is coral. The three steps are tinted cards with a small drawing each, the team list is four cards with one colour per team, and the trust points have coloured icon tiles. The shapes move slowly and the cards lift on hover; all motion is off for visitors who ask for reduced motion. Light and dark themes.
+- The same colours on every other screen. Each section of the application has its own colour in the navigation; the library and the team screen open with a tinted banner and a drawing; the working steps, example questions, projects, team members and file types are told apart by colour. The sign-in pages, the help page and the "page not found" screen are drawn in the same style. Colour is never the only sign of anything.
+- Signed-in visitors see "Open workspace" instead of "Sign in" on the public pages, and the sign-in and sign-up pages lead them to the application.
+- In the library's table layout the row actions are icons with their name on hover, so they no longer run over the other columns.
+
+### Fixed
+
+- Opening the project list on a low screen no longer hides navigation entries behind the account block: that part of the sidebar scrolls.
+- The project list closes on Escape wherever the focus is, and on a press outside it. The sources panel closes on Escape.
+- A renamed project shows its new name in the sidebar at once.
+- Codes such as "ZX-4471" stay on one line in answers and documents.
+- File sizes read in the right order in Hebrew.
+- An invalid invitation address is explained in the language of the page.
+- Source numbers always follow the punctuation mark.
+- Document titles on the landing page's illustration are no longer cut off, the page does not scroll sideways at tablet widths, and its menu no longer wraps there (a menu button takes its place).
+- An unknown document opens a full "not available" screen with a way back.
+- Moving between screens no longer repeats the account, conversation and project requests.
 
 ## 1.0.0 - 2026-12-12
 

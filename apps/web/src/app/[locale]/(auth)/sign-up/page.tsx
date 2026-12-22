@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getConfig } from "@hilatech-ks/shared";
 import { SignUpClosed, SignUpForm } from "@/components/auth/auth-forms";
+import { redirectSignedIn } from "@/server/redirect-signed-in";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -16,7 +17,8 @@ function signUpOpen(): boolean {
   }
 }
 
-export default function Page() {
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  await redirectSignedIn((await params).locale);
   // A closed sign-up says so, instead of showing a form that can only fail.
   return signUpOpen() ? <SignUpForm /> : <SignUpClosed />;
 }

@@ -8,7 +8,7 @@ import { Aurora } from "./motion";
 export function HeroSection() {
   const t = useTranslations("hero");
   return (
-    <section className="relative">
+    <section className="relative overflow-x-clip">
       <Aurora />
       <div aria-hidden className="ruled-ground absolute inset-0 -top-18 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
       <div className="page-container relative grid items-center gap-x-12 gap-y-14 pt-12 pb-(--space-section) sm:pt-16 wide:grid-cols-[minmax(0,13fr)_minmax(0,12fr)] wide:pt-20">

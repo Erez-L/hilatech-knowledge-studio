@@ -30,6 +30,7 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "menuTitle": "Menu",
+    "openApp": "Open workspace",
     "signIn": "Sign in",
     "help": "Help"
   },
@@ -579,6 +580,7 @@
       "workingHint": "Reading the whole document. This can take up to a minute.",
       "loading": "Loading the document…",
       "missing": "This document isn't available.",
+      "missingBody": "It may have been deleted, or moved to another project.",
       "summaryLabel": "Summary",
       "textLabel": "Document text",
       "sample": "Sample output from a test double, not AI.",
