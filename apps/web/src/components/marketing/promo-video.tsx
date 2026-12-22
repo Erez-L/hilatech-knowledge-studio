@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /**
  * The 40-second promo. `preload="none"` keeps the 4 MB file off the page until the visitor
@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
  */
 export function PromoVideo() {
   const t = useTranslations("promo");
+  const locale = useLocale();
   return (
     <section id="video" data-reveal className="page-container pb-(--space-section)">
       <h2 className="type-h2 max-w-[22ch]">{t("title")}</h2>
@@ -19,6 +20,8 @@ export function PromoVideo() {
         aria-label={t("label")}
       >
         <source src="/media/promo-40s.mp4" type="video/mp4" />
+        {/* On by default for English readers; Hebrew readers can turn them on in the player. */}
+        <track kind="subtitles" srcLang="en" label="English" src="/media/promo-40s.en.vtt" default={locale === "en"} />
       </video>
     </section>
   );

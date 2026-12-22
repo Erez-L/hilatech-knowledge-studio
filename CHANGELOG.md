@@ -4,6 +4,16 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+### Added
+
+- English subtitles for the promo video, translating the Hebrew text on screen. On by default on the English page.
+
+### Fixed
+
+- Titles made from file names write common abbreviations in capitals ("qa-test" becomes "QA test") and keep codes and dates whole ("ZX-4471", "2026-12-22"). Applies to new uploads.
+- On a phone, the title of an open document takes two lines instead of being cut after a few letters.
+- The public demo asks for its status once when it opens, not twice.
+
 ## 1.1.0 - 2026-12-22
 
 ### Changed

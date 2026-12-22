@@ -110,7 +110,7 @@ export function DocumentStudy({ documentId }: { documentId: string }) {
         <Link href="/app/library" aria-label={t("back")} className="grid size-10 shrink-0 place-items-center rounded-control text-secondary hover:bg-hover hover:text-foreground">
           <ArrowLeft className="size-4.5 rtl:-scale-x-100" aria-hidden />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-body font-semibold" dir="auto">{content?.document.title ?? t("title")}</h1>
+        <h1 className="line-clamp-2 min-w-0 flex-1 text-small leading-snug font-semibold [overflow-wrap:anywhere] sm:line-clamp-1 sm:text-body" dir="auto">{content?.document.title ?? t("title")}</h1>
         {state === "ready" ? (
           <Button onClick={() => (summary ? setConfirmAgain(true) : void generate())} disabled={working}>
             {working ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Highlighter className="size-4" aria-hidden />}
