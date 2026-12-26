@@ -61,6 +61,15 @@ export function storeOrganizationId(id: string) {
     /* storage unavailable: the first organization is used */
   }
 }
+/** Forgets the chosen organization and project, when the account they belonged to is deleted. */
+export function forgetStoredWorkspace() {
+  try {
+    window.localStorage.removeItem(ORGANIZATION_KEY);
+    window.localStorage.removeItem(PROJECT_KEY);
+  } catch {
+    /* storage unavailable: nothing was stored */
+  }
+}
 const projectHeaders = (extra: Record<string, string> = {}): Record<string, string> => {
   if (typeof window === "undefined") return extra;
   const headers = { ...extra };
@@ -93,6 +102,12 @@ const send = <T>(url: string, method: string, body?: unknown) =>
 export type Role = "owner" | "admin" | "member";
 export type MemberView = { userId: string; email: string; name: string | null; role: Role; joinedAt: string };
 export type InvitationView = { id: string; email: string; role: "admin" | "member"; createdAt: string; expiresAt: string; expired: boolean };
+
+/** The signed-in person's account and what deleting it would do to each of their organizations. */
+export type AccountView = {
+  email: string;
+  organizations: { id: string; name: string; outcome: "delete" | "leave" | "blocked"; documentCount: number }[];
+};
 
 export type ProjectView = { id: string; name: string; documentCount: number; isDefault: boolean };
 
@@ -196,6 +211,8 @@ export function createApi(scope: Scope) {
   createProject: (name: string) => send<{ project: ProjectView }>(`${base}/projects`, "POST", { name }).then((r) => r.project),
   renameProject: (id: string, name: string) => send<{ project: { id: string; name: string } }>(`${base}/projects/${id}`, "PATCH", { name }),
   deleteProject: (id: string) => send<{ deleted: true }>(`${base}/projects/${id}`, "DELETE"),
+  account: (signal?: AbortSignal) => get<AccountView>(`${base}/account`, signal),
+  deleteAccount: (password: string, organizationIds: string[]) => send<{ deleted: true }>(`${base}/account`, "DELETE", { password, organizationIds }),
   members: (signal?: AbortSignal) => get<{ members: MemberView[] }>(`${base}/members`, signal).then((r) => r.members),
   changeMemberRole: (userId: string, role: Role) => send<{ updated: true }>(`${base}/members/${userId}`, "PATCH", { role }),
   removeMember: (userId: string) => send<{ removed: true }>(`${base}/members/${userId}`, "DELETE"),

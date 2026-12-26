@@ -311,7 +311,8 @@
     "verifiedTitle": "Your account is ready",
     "verifiedBody": "Your email address is confirmed. Sign in with the password you chose.",
     "verifyInvalidTitle": "This link can't be used",
-    "verifyInvalidBody": "It may have expired or been used already. Links are valid for one hour. Sign up again to get a new one."
+    "verifyInvalidBody": "It may have expired or been used already. Links are valid for one hour. Sign up again to get a new one.",
+    "accountDeleted": "Your account was deleted."
   },
   "app": {
     "nav": {
@@ -631,6 +632,36 @@
         "title": "Mark and summarize",
         "body": "The marker icon in the library highlights a document's key passages and summarizes it."
       }
+    },
+    "account": {
+      "title": "Account",
+      "signedInAs": "Signed in as {email}.",
+      "deleteTitle": "Delete the account",
+      "deleteBody": "Deleting is immediate and cannot be undone. This is what will be deleted:",
+      "effects": {
+        "account": "Your account and sign-in details. You are signed out on every device.",
+        "conversations": "All of your conversations, in every organization.",
+        "delete": "The organization “{organization}”, because nobody else belongs to it, {count, plural, =0 {with everything in it} one {with its one document and the stored file} other {with its # documents and their stored files}}.",
+        "leave": "Your membership of “{organization}”. Its documents stay with the organization, including those you uploaded.",
+        "blocked": "“{organization}” has other members and you are its only owner."
+      },
+      "remains": "Backup copies may keep the data until they expire. The activity record keeps that the deletion took place, without your name or email address.",
+      "blockedHelp": "To delete the account, first make someone else an owner on the Team screen, or remove the other members there.",
+      "password": "Your password, to confirm",
+      "delete": "Delete my account",
+      "confirmTitle": "Delete the account for good?",
+      "confirmBody": "{count, plural, =0 {The account and your conversations} one {The account, your conversations and one document} other {The account, your conversations and # documents}} will be deleted now. This cannot be undone.",
+      "confirm": "Delete for good",
+      "deleting": "Deleting…",
+      "cancel": "Cancel",
+      "errors": {
+        "required": "Enter your password.",
+        "password": "The password is incorrect.",
+        "conflict": "Something changed in your organizations. Check the list again before deleting.",
+        "rate_limited": "Too many attempts. Wait 15 minutes and try again.",
+        "load": "The account details could not be loaded. Refresh the page.",
+        "internal": "The account was not deleted. Try again."
+      }
     }
   },
   "help": {
@@ -748,7 +779,8 @@
           "Documents are kept in private storage and are used only to answer questions inside their own organization.",
           "Every organization is separate. People see only the documents of the organization they belong to.",
           "Text inside a document is treated as content, never as an instruction to the assistant.",
-          "An answer is a summary. For a decision that matters, read the cited passage."
+          "An answer is a summary. For a decision that matters, read the cited passage.",
+          "Deleting the account. On the Account screen, opened from the bottom of the side panel, you can delete your account and conversations yourself. An organization where you are the only member is deleted with it, documents included."
         ]
       },
       "faq": {

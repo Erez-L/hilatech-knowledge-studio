@@ -4,6 +4,7 @@ export { EMBEDDING_DIMENSIONS } from "./schema.ts";
 export * from "./client.ts";
 export * from "./migrate.ts";
 export * from "./tenancy.ts";
+export * from "./account.ts";
 export * from "./embedding-index.ts";
 export * from "./documents.ts";
 export * from "./retrieval.ts";

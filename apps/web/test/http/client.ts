@@ -2,7 +2,9 @@ import { readFile } from "node:fs/promises";
 import pg from "pg";
 
 export const BASE = process.env.APP_BASE_URL!;
-let ipCounter = 10;
+// Each test file loads this module anew. A random start gives every file its own addresses, so the
+// attempts of one file do not use up the per-address limits of the next.
+let ipCounter = 10 + Math.floor(Math.random() * 600) * 100;
 
 /** A browser-like client: keeps cookies, sends Origin, and has its own (trusted-proxy) client address. */
 export class Client {

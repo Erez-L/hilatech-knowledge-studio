@@ -547,9 +547,21 @@ Other deletions:
 | Action | Effect |
 |---|---|
 | Delete conversation | Cascades to messages and citations |
-| Delete user | Cascades to memberships, accounts and the user's conversations; `documents.uploaded_by_user_id` becomes null |
-| Delete organization | Cascades to all tenant tables; a job removes the `org/{id}/` object prefix; audit rows remain with the organization ID |
+| Delete user | Cascades to sessions, memberships, accounts and the user's conversations; `documents.uploaded_by_user_id` becomes null |
+| Delete organization | Cascades to all tenant tables, usage events included; audit rows remain with the organization ID |
 | Demo conversation retention | Purged by job after `DEMO_CONVERSATION_TTL_HOURS` |
+
+### 6.1 Account deletion
+
+`DELETE /api/v1/account`, by the person themselves, with their password. One transaction (`deleteAccountRows` in `packages/database/src/account.ts`), all or nothing:
+
+1. The user row and the rows of the person's organizations are locked, so nobody can join, upload or start a conversation in between.
+2. Each organization gets one outcome. No other member: it is deleted. Other members, one of them an owner: the person leaves and the documents stay. Other members and no other owner: the whole deletion is refused (`409`) until ownership is handed over or the others are removed.
+3. An organization that would be deleted but was not in the list the person confirmed also stops the deletion (`409`).
+4. The storage keys are collected, the organizations deleted, the person's address on invitations replaced by a fixed placeholder (open invitations are revoked), their password reset tokens removed, and the user row deleted.
+5. After the commit the stored files are deleted, up to three attempts each. A file that could not be removed is logged as `storage.delete_failed` with its organization ID; the row is gone, so it is unreachable, and an operator can clear the `org/{id}/` prefix.
+
+What remains: audit rows and, in organizations that stay, usage events and summaries, all with the person's former ID and no name or address; documents they uploaded to an organization that stays; a request sent through the contact form, which is not linked to an account; and backups until they expire.
 
 ## 7. Tenant isolation in the database
 

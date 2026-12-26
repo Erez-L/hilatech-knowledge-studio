@@ -371,6 +371,7 @@ Secrets come from environment variables locally and from a secret manager in dep
 | Authentication | `GET, POST /api/auth/*` | Public (Auth.js handlers, own CSRF protection) | Sign-in, sign-out, session, callbacks |
 | Registration | `POST /api/v1/auth/register` | Public, rate limited; disabled when sign-up is closed | Create user, organization, default workspace |
 | Current user | `GET /api/v1/me` | Session | User, memberships, active organization and workspace, `pipelineMode`, feature flags |
+| Own account | `GET, DELETE /api/v1/account` | Session; a membership is not needed. `DELETE` also needs the password | What deleting the account would do; delete it |
 | Upload initiation | `POST /api/v1/documents/uploads` | Session | Validate `{ filename, sizeBytes, mimeType, sha256? }`; create document; return presigned POST |
 | Upload completion | `POST /api/v1/documents/{documentId}/complete` | Session | Verify object; enqueue ingestion; returns `202` |
 | List / search documents | `GET /api/v1/documents?q=&status=&type=&sort=&cursor=` | Session or demo session | Library listing and filename/metadata search |

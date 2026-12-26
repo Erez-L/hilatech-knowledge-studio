@@ -68,7 +68,7 @@ jobs:
         run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -q -f infrastructure/postgres-init.sql
       # vitest.config.mts points at hks_test on localhost:5432 and Redis on localhost:6380.
       - name: Pipeline, registration and database suites
-        run: pnpm exec vitest run packages/database/test packages/core/test/pipeline.test.ts packages/core/test/registration.test.ts
+        run: pnpm exec vitest run packages/database/test packages/core/test/pipeline.test.ts packages/core/test/registration.test.ts packages/core/test/account.test.ts
 
   http:
     runs-on: ubuntu-latest

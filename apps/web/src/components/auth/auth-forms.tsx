@@ -140,7 +140,7 @@ const pendingInvitation = {
 
 /* ------------------------------------------------------------------ sign in */
 
-export function SignInForm() {
+export function SignInForm({ accountDeleted = false }: { accountDeleted?: boolean }) {
   const t = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
@@ -190,6 +190,11 @@ export function SignInForm() {
       }
     >
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+        {accountDeleted && !alert && (
+          <p role="status" className="rounded-control border border-border-strong bg-surface px-4 py-3 text-small font-medium">
+            {t("accountDeleted")}
+          </p>
+        )}
         <FormAlert>{alert}</FormAlert>
         <Field id="sign-in-email" name="email" type="email" label={t("email")} autoComplete="username" ltr error={errors.email} required />
         <PasswordField

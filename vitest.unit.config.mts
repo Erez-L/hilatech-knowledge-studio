@@ -11,6 +11,7 @@ export default defineConfig({
     include: ["packages/*/test/**/*.test.ts", "apps/*/test/unit/**/*.test.ts", "infrastructure/**/*.test.ts"],
     exclude: [
       "**/node_modules/**",
+      "packages/core/test/account.test.ts",
       "packages/core/test/pipeline.test.ts",
       "packages/core/test/registration.test.ts",
       "packages/database/test/**",
