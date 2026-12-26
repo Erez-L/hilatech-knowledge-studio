@@ -16,10 +16,12 @@ type FieldProps = Omit<ComponentProps<"input">, "id"> & {
   trailing?: ReactNode;
   /** Email addresses and similar values stay left-to-right inside Hebrew layouts. */
   ltr?: boolean;
+  /** A control placed over the left edge of the input, which leaves room for it. */
+  adornment?: ReactNode;
 };
 
 /** A labelled text input with its error and hint wired up for assistive technology. */
-export function Field({ id, label, error, hint, trailing, ltr, className, ...props }: FieldProps) {
+export function Field({ id, label, error, hint, trailing, ltr, adornment, className, ...props }: FieldProps) {
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex flex-col gap-2">
@@ -29,13 +31,16 @@ export function Field({ id, label, error, hint, trailing, ltr, className, ...pro
         </label>
         {trailing}
       </div>
-      <input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={cn(inputClass, ltr && "ltr-run text-start", className)}
-        {...props}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={cn(inputClass, ltr && "ltr-run text-start", adornment && "pl-13", className)}
+          {...props}
+        />
+        {adornment}
+      </div>
       {hint && !error && (
         <p id={`${id}-hint`} className="text-label text-tertiary">
           {hint}

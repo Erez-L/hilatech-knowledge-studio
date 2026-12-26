@@ -492,6 +492,11 @@
   }
 }
 
+/* Edge draws its own "show password" button; ours (components/ui/password-field.tsx) replaces it. */
+input::-ms-reveal {
+  display: none;
+}
+
 @layer utilities {
   .bidi-isolate {
     unicode-bidi: isolate;
