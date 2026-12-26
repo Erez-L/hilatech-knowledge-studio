@@ -41,5 +41,8 @@ export function parseLegalText(source: string): LegalBlock[] {
   return blocks;
 }
 
+/** Screens that work before the terms are accepted: deleting the account, and the team that may have to be handed over first. */
+export const OPEN_BEFORE_TERMS = ["/app/account", "/app/team"];
+
 /** A note in square brackets marks a place that somebody still has to decide or fill in. */
 export const hasOpenNote = (source: string) => /\[[^\]\n]+\](?!\()/.test(source);

@@ -48,14 +48,14 @@ Off until these steps are done. What it can and cannot read: `docs/SECURITY.md` 
 
 Only after the wording is approved:
 
-1. Put the two approved texts in `/opt/knowledge-studio/legal/` as `terms.md` and `privacy.md`. They are Hebrew text with `##` headings, lists and tables. No note in square brackets may be left in them.
-2. With the current `docker-compose.prod.yml`, add to `.env`: `LEGAL_PAGES=true`, `LEGAL_DIR=/srv/legal`, `LEGAL_VERSION=<date the texts take effect>`.
-3. `./deploy.sh <the tag that is running>`. If a text is missing the web container does not become healthy; take the three lines out of `.env` and deploy again.
+1. Put the two approved texts in `/opt/knowledge-studio/legal/` as `terms.md` and `privacy.md`. They are Hebrew text with `##` headings, lists and tables. No note in square brackets may be left in them. The container does not run as root: `chmod 755 legal && chmod 644 legal/*.md`.
+2. With the current `docker-compose.prod.yml`, and `deploy.sh`, take a backup, then add to `.env`: `LEGAL_PAGES=true`, `LEGAL_DIR=/srv/legal`, `LEGAL_VERSION=<date the texts take effect>`, `RETENTION_ENABLED=true`. The policy states how long things are kept, so the first does not start without the last.
+3. `./deploy.sh <the tag that is running>`. It stops before touching the running version when a text cannot be read. If the web container still does not become healthy, take the lines out of `.env` and deploy again.
 4. Check `/he/terms`, `/he/privacy`, the box on the sign-up page, and that an existing account is asked once.
 
 After a change in the texts, give a new `LEGAL_VERSION`: everyone is asked again.
 
-`RETENTION_ENABLED=true` starts the deletion by age (`DATABASE_SCHEMA.md` section 6.2). Take a backup first: the first run also deletes everything that is already past its time, and it cannot be undone.
+`RETENTION_ENABLED=true` starts the deletion by age (`DATABASE_SCHEMA.md` section 6.2), and can also be used without the texts. Take a backup first: the first run also deletes everything that is already past its time, and it cannot be undone.
 
 ## Two things that are easy to get wrong
 

@@ -35,7 +35,7 @@ async function apply(ctx: RequestContext, userId: string, change: Parameters<typ
 }
 
 export const PATCH = route<{ userId: string }>(async ({ request, params, requestId }) => {
-  const ctx = await requireContext(request);
+  const ctx = await requireContext(request, { beforeTerms: true });
   const userId = uuidParam(params.userId);
   const parsed = roleSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) throw new AppError("validation", "Choose a role");
@@ -45,7 +45,7 @@ export const PATCH = route<{ userId: string }>(async ({ request, params, request
 });
 
 export const DELETE = route<{ userId: string }>(async ({ request, params, requestId }) => {
-  const ctx = await requireContext(request);
+  const ctx = await requireContext(request, { beforeTerms: true });
   const userId = uuidParam(params.userId);
   await guard(ctx, userId);
   await apply(ctx, userId, { remove: true }, "membership.removed", requestId);

@@ -176,6 +176,8 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   }
   if (c.AUTH_SECRET !== undefined && c.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET must be at least 32 characters");
   if (c.LEGAL_PAGES && !(c.LEGAL_DIR && c.LEGAL_VERSION)) problems.push("LEGAL_DIR and LEGAL_VERSION are required with LEGAL_PAGES");
+  // The policy says how long things are kept, so it cannot be shown while nothing is deleted.
+  if (c.LEGAL_PAGES && !c.RETENTION_ENABLED) problems.push("RETENTION_ENABLED=true is required with LEGAL_PAGES");
   if (c.OPERATOR_KEY_SHA256.length > 0 && !c.OPERATOR_DATABASE_URL) problems.push("OPERATOR_DATABASE_URL is required with OPERATOR_KEY_SHA256");
   if (c.OPERATOR_DATABASE_URL !== undefined && c.OPERATOR_DATABASE_URL === c.DATABASE_URL) {
     problems.push("OPERATOR_DATABASE_URL must use a role of its own, not the application's");

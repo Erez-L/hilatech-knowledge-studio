@@ -96,7 +96,7 @@ A person deletes only their own account; no endpoint takes a user ID for it. The
 
 ### 4.2c Terms and privacy policy
 
-Off by default (`LEGAL_PAGES`). While they are on, sign-up and an invitation for a new account need the current version accepted, and `requireContext` refuses every request of a person who has not accepted it (`403 legal_acceptance_required`); their own name and organizations, accepting, and deleting the account stay open. The texts are not in this repository. If a text is missing, empty or still holds a note in square brackets, sign-up stops and `/api/health` fails, so a deployment does not go through.
+Off by default (`LEGAL_PAGES`). While they are on, sign-up and an invitation for a new account need the current version accepted, and `requireContext` refuses every request of a person who has not accepted it (`403 legal_acceptance_required`); their own name and organizations, accepting, joining an organization they were invited to, the member list with changing a role or removing a member, and deleting the account stay open. So a sole owner who does not accept can hand over and leave. The texts are not in this repository. If a text is missing, empty, unreadable or still holds a note in square brackets, the signed-in application and sign-up stop with an error and `/api/health` fails, instead of people accepting something that is not there. `deploy.sh` looks for readable texts before it replaces the running container.
 
 ### 4.3 Tenant isolation
 

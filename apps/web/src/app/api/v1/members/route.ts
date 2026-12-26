@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 // People are added through invitations only (see /api/v1/invitations): nobody becomes a member
 // of an organization without accepting.
 export const GET = route(async ({ request, requestId }) => {
-  const ctx = await requireContext(request);
+  const ctx = await requireContext(request, { beforeTerms: true });
   requireCapability(ctx, "members.view");
   const members = await listMembers(getServices().db, ctx.tenant.organizationId);
   return json({ members: members.map((m) => ({ ...m, joinedAt: m.joinedAt.toISOString() })) }, requestId);

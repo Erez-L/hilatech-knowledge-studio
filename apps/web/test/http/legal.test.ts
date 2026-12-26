@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { Client, confirmSignUp, invitationToken, ownerQuery, PASSWORD, register, startSignUp } from "./client.ts";
+import { Client, confirmSignUp, invitationToken, joinByInvitation, ownerQuery, PASSWORD, register, startSignUp } from "./client.ts";
 
 /** Terms, privacy policy and their acceptance. The second server of scripts/http-tests.sh has them switched on. */
 
@@ -81,10 +81,26 @@ describe("terms and privacy policy, switched on", () => {
     expect(await acceptances(email)).toMatchObject([{ version: VERSION, source: "invitation", locale: "he" }]);
   });
 
+  it("lets a sole owner who does not accept hand the organization over and leave", async () => {
+    const owner = await register("terms-refuser");
+    const heir = await register("terms-heir");
+    await joinByInvitation(owner.client, heir);
+    const client = await signIn(owner.email, LEGAL);
+    const remove = (organizationIds: string[]) => client.request("/api/v1/account", { method: "DELETE", json: { password: PASSWORD, organizationIds } });
+    expect((await remove([])).status).toBe(409);
+    expect((await client.getJson("/api/v1/members")).members).toHaveLength(2);
+    expect((await client.get("/api/v1/invitations")).status).toBe(200);
+    expect((await client.post("/api/v1/invitations", { email: address("nobody"), role: "member", locale: "en" })).status).toBe(403);
+    expect(await (await client.get("/en/app/team")).text()).not.toContain('name="legal"');
+    expect((await client.request(`/api/v1/members/${heir.userId}`, { method: "PATCH", json: { role: "owner" } })).status).toBe(200);
+    expect((await remove([])).status).toBe(200);
+    expect(await acceptances(owner.email)).toEqual([]);
+  });
+
   it("stops an earlier account at the texts until it accepts; its own account can still be deleted", async () => {
     const { email, organizationId } = await register("from-before");
     const client = await signIn(email, LEGAL);
-    for (const path of ["/api/v1/conversations", "/api/v1/documents", "/api/v1/members"]) {
+    for (const path of ["/api/v1/conversations", "/api/v1/documents", "/api/v1/projects"]) {
       const response = await client.get(path);
       expect(response.status, path).toBe(403);
       expect((await response.json()).error.code).toBe("legal_acceptance_required");

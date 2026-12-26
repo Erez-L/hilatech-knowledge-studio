@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { use } from "react";
-import { LegalLinks } from "@/components/legal/legal-links";
+import { LegalFooter } from "@/components/legal/legal-links";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { Logo } from "@/components/shared/logo";
@@ -41,11 +41,7 @@ export default function AuthLayout({ children, params }: { children: ReactNode; 
             )}
           </div>
         </main>
-        <footer className="px-(--gutter) pb-6 empty:hidden">
-          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-label text-secondary">
-            <LegalLinks className="hover:text-foreground" />
-          </ul>
-        </footer>
+        <LegalFooter />
       </div>
 
       {/* Brand panel: the product's idea in one image — a quoted passage, marked. */}

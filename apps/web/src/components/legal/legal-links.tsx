@@ -17,6 +17,18 @@ export function LegalLinks({ className }: { className?: string }) {
   ));
 }
 
+/** The links at the bottom of the sign-in pages. The whole line is left out while they are off. */
+export function LegalFooter() {
+  if (!useLegalVersion()) return null;
+  return (
+    <footer className="px-(--gutter) pb-6">
+      <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-label text-secondary">
+        <LegalLinks className="hover:text-foreground" />
+      </ul>
+    </footer>
+  );
+}
+
 /** Under the contact form: what the details are for, and where the policy is. */
 export function ContactPrivacyNote({ className }: { className?: string }) {
   const t = useTranslations("legal");

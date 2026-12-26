@@ -31,7 +31,8 @@ export const PROJECT_HEADER = "x-hks-project";
  * to the organization's default project.
  *
  * While the terms are on, a person who has not accepted the current version is refused. `beforeTerms` is for
- * what the application needs before that: it answers with the caller's own names only.
+ * what a person needs who does not accept and wants to leave: their own names, and the members of the organization,
+ * because a sole owner has to hand it over or remove the others before the account can be deleted.
  */
 export async function requireContext(request: Request, options: { beforeTerms?: boolean } = {}): Promise<RequestContext> {
   const { db } = getServices();

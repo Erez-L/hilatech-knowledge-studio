@@ -7,11 +7,13 @@ import { Logo } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { OPEN_BEFORE_TERMS } from "@/lib/legal";
 import { LegalConsent } from "./legal-consent";
 
 /**
  * Stands before the application while `version` waits for the person's acceptance: an account from before the
- * terms, or a new version of them. The account screen stays open, so nobody has to accept in order to leave.
+ * terms, or a new version of them. The account and team screens stay open, so nobody has to
+ * accept in order to leave.
  * The API refuses the rest on its own (server/context.ts).
  */
 export function LegalGate({ version, children }: { version: string | null; children: ReactNode }) {
@@ -24,11 +26,14 @@ export function LegalGate({ version, children }: { version: string | null; child
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (version === null || pathname === "/app/account") return children;
+  if (version === null || OPEN_BEFORE_TERMS.includes(pathname)) return children;
 
-  async function accept(event: FormEvent) {
+  async function accept(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!checked) return setMissing(true);
+    if (!checked) {
+      setMissing(true);
+      return event.currentTarget.querySelector<HTMLElement>('[name="legal"]')?.focus();
+    }
     setBusy(true);
     setError(null);
     const response = await fetch("/api/v1/account/legal-acceptance", {

@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 /** Invitations of the caller's organization that are still waiting for an answer. */
 export const GET = route(async ({ request, requestId }) => {
-  const ctx = await requireContext(request);
+  const ctx = await requireContext(request, { beforeTerms: true });
   requireCapability(ctx, "members.manage");
   return json({ invitations: await listInvitations(ctx) }, requestId);
 });

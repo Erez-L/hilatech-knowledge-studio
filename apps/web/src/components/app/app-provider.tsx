@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "@/i18n/navigation";
+import { OPEN_BEFORE_TERMS } from "@/lib/legal";
 import { ApiError, createApi, storeOrganizationId, storeProjectId, type Api, type ConversationView, type Me, type ProjectView, type Scope } from "@/lib/api";
 
 type AppState = {
@@ -66,9 +67,9 @@ export function AppProvider({ children, scope = "app" }: { children: ReactNode; 
         } else routerRef.current.replace("/sign-in");
         return true;
       }
-      // A new version of the terms came while the page was open: loading it again shows them. The account screen
-      // works without them.
-      if (error instanceof ApiError && error.code === "legal_acceptance_required" && !window.location.pathname.endsWith("/app/account")) {
+      // A new version of the terms came while the page was open: loading it again shows them, except on the
+      // screens that work without them.
+      if (error instanceof ApiError && error.code === "legal_acceptance_required" && !OPEN_BEFORE_TERMS.some((path) => window.location.pathname.endsWith(path))) {
         window.location.reload();
         return true;
       }

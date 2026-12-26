@@ -7,7 +7,10 @@ let request: Promise<string | null> | null = null;
 /** Asked once per page load. A failed answer counts as "off" and is asked again by the next page. */
 const load = () =>
   (request ??= fetch("/api/v1/legal")
-    .then((response) => (response.ok ? (response.json() as Promise<{ version: string | null }>) : { version: null }))
+    .then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json() as Promise<{ version: string | null }>;
+    })
     .then((body) => body.version)
     .catch(() => {
       request = null;

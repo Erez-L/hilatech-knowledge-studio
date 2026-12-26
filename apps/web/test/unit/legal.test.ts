@@ -28,6 +28,7 @@ describe("switches", () => {
     expect(parseConfig({})).toMatchObject({ LEGAL_PAGES: false, RETENTION_ENABLED: false });
     expect(() => parseConfig({ LEGAL_PAGES: "true" })).toThrow(/LEGAL_DIR and LEGAL_VERSION/);
     expect(() => parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "" })).toThrow(/LEGAL_VERSION/);
-    expect(parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "2027-01-10" }).LEGAL_PAGES).toBe(true);
+    expect(parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "2027-01-10", RETENTION_ENABLED: "true" }).LEGAL_PAGES).toBe(true);
+    expect(() => parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "2027-01-10" })).toThrow(/RETENTION_ENABLED/);
   });
 });

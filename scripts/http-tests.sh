@@ -70,7 +70,7 @@ export HTTP_TEST_LEGAL_URL="http://localhost:$LEGAL_PORT"
 mkdir -p "$WORK/legal"
 printf '# תנאי שימוש\n\n## 1. השירות\n\nטקסט **לבדיקה** בלבד.\n' >"$WORK/legal/terms.md"
 printf '# מדיניות פרטיות\n\n## 1. המידע\n\n| המידע | כמה זמן |\n| --- | --- |\n| בדיקה | 30 יום |\n' >"$WORK/legal/privacy.md"
-APP_BASE_URL="$HTTP_TEST_LEGAL_URL" LEGAL_PAGES=true LEGAL_DIR="$WORK/legal" LEGAL_VERSION=test-1 PORT="$LEGAL_PORT" \
+APP_BASE_URL="$HTTP_TEST_LEGAL_URL" LEGAL_PAGES=true RETENTION_ENABLED=true LEGAL_DIR="$WORK/legal" LEGAL_VERSION=test-1 PORT="$LEGAL_PORT" \
   pnpm --filter @hilatech-ks/web exec next start --port "$LEGAL_PORT" >"$WORK/web-legal.log" 2>&1 &
 LEGAL_PID=$!
 for port in "$PORT" "$LEGAL_PORT"; do
