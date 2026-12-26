@@ -7,6 +7,7 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 ### Added
 
 - A button that shows or hides the password on every password field: sign-in, sign-up, choosing a new password and accepting an invitation. The button and the password are on the left in both languages.
+- Deleting your own account, on a new Account screen opened from the bottom of the side panel. The screen lists what will be deleted, asks for the password and confirms once more. It deletes the account, its sessions and its conversations, and every organization that has no other member, with its documents and stored files. An organization with other people stays, with its documents; its only owner has to hand over the ownership or remove the others first.
 
 ## 1.1.1 - 2026-12-22
 

@@ -8,7 +8,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: (await getTranslations({ locale, namespace: "auth" }))("signInTitle"), robots: { index: false } };
 }
 
-export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ account?: string | string[] }> };
+
+export default async function Page({ params, searchParams }: Props) {
   await redirectSignedIn((await params).locale);
-  return <SignInForm />;
+  // Where the browser lands after an account was deleted.
+  return <SignInForm accountDeleted={(await searchParams).account === "deleted"} />;
 }

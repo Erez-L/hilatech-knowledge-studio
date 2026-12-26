@@ -90,6 +90,10 @@ People join an organization only by accepting an invitation; there is no endpoin
 - Looking up and accepting are POST requests made when the person presses a button, so mail scanners that open links do not use up the token. Both are rate-limited per client address; sending is rate-limited per organization and per address.
 - Creating, revoking and accepting are written to the audit trail.
 
+### 4.2b Deleting an account
+
+A person deletes only their own account; no endpoint takes a user ID for it. The request needs a session and the password again, so an unattended browser is not enough, and allows 5 attempts in 15 minutes per account. The caller names the organizations they were told would be deleted, but this can only stop a deletion: which organizations are deleted is decided on the server, from the memberships, inside the transaction. An organization with other members is never deleted this way. Order, outcomes and what remains: `DATABASE_SCHEMA.md` section 6.1.
+
 ### 4.3 Tenant isolation
 
 Enforced at four levels; each is designed to hold if the one above it fails.
@@ -233,6 +237,7 @@ Stored in `audit_events` (append-only for the application role). Each event has 
 |---|---|
 | `auth.sign_in`, `auth.sign_in_failed`, `auth.sign_out`, `auth.registered` | Authentication events |
 | `membership.added`, `membership.role_changed`, `membership.removed` | Access changes |
+| `account.deleted`, `organization.deleted` | A person deleted their account (also a refused attempt with a wrong password), and each organization deleted with it |
 | `document.upload_initiated`, `document.upload_completed`, `document.ingestion_failed` | Document lifecycle |
 | `document.download_url_issued` | Each presigned preview or download URL |
 | `document.delete_requested`, `document.deleted` | Deletion, including the object-storage outcome |

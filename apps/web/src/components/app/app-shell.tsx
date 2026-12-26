@@ -225,16 +225,29 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <ThemeSwitcher />
           </div>
         </div>
-        <button
-          type="button"
-          onClick={async () => {
-            const { error } = await authClient.revokeOtherSessions();
-            setNotice(error ? null : t("signedOutOthers"));
-          }}
-          className="px-2 pb-1 text-label font-medium text-tertiary underline-offset-4 hover:text-foreground hover:underline"
-        >
-          {t("signOutOthers")}
-        </button>
+        <div className="flex flex-wrap items-center gap-x-4 px-2 pb-1">
+          <Link
+            href="/app/account"
+            aria-current={pathname === "/app/account" ? "page" : undefined}
+            onClick={onNavigate}
+            className={cn(
+              "text-label font-medium underline-offset-4 hover:text-foreground hover:underline",
+              pathname === "/app/account" ? "text-foreground" : "text-tertiary",
+            )}
+          >
+            {t("account")}
+          </Link>
+          <button
+            type="button"
+            onClick={async () => {
+              const { error } = await authClient.revokeOtherSessions();
+              setNotice(error ? null : t("signedOutOthers"));
+            }}
+            className="text-label font-medium text-tertiary underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {t("signOutOthers")}
+          </button>
+        </div>
       </div>
     </div>
   );
