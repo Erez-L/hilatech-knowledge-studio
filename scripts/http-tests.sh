@@ -34,15 +34,17 @@ export HTTP_TEST_WORK="$WORK"
 stop_processes() {
   # pnpm starts node as a child; killing the pnpm wrapper alone leaves it running.
   pkill -f "next start --port $PORT" 2>/dev/null || true
+  pkill -f "next start --port $((PORT + 1))" 2>/dev/null || true
   pkill -f "apps/worker/node_modules/.*tsx.*src/main.ts" 2>/dev/null || true
   pkill -f "tsx src/main.ts" 2>/dev/null || true
   pkill -f "tsx/dist/.*src/main.ts" 2>/dev/null || true
   for pid in $(pgrep -f "next-server" 2>/dev/null); do
-    grep -qz "PORT=$PORT" "/proc/$pid/environ" 2>/dev/null && kill "$pid" 2>/dev/null || true
+    grep -qzxE "PORT=($PORT|$((PORT + 1)))" "/proc/$pid/environ" 2>/dev/null && kill "$pid" 2>/dev/null || true
   done
 }
 cleanup() {
   [ -n "${WEB_PID:-}" ] && kill "$WEB_PID" 2>/dev/null || true
+  [ -n "${LEGAL_PID:-}" ] && kill "$LEGAL_PID" 2>/dev/null || true
   [ -n "${WORKER_PID:-}" ] && kill "$WORKER_PID" 2>/dev/null || true
   stop_processes
   wait 2>/dev/null || true
@@ -60,12 +62,25 @@ PORT="$PORT" pnpm --filter @hilatech-ks/web exec next start --port "$PORT" >"$WO
 WEB_PID=$!
 pnpm --filter @hilatech-ks/worker start >"$WORK/worker.log" 2>&1 &
 WORKER_PID=$!
-for _ in $(seq 1 60); do curl -sf -o /dev/null "http://localhost:$PORT/en" && break; sleep 0.5; done
+
+# A second web server on the same database, with the terms and the privacy policy switched on
+# (apps/web/test/http/legal.test.ts). The first one runs as every deployment does by default: without them.
+LEGAL_PORT=$((PORT + 1))
+export HTTP_TEST_LEGAL_URL="http://localhost:$LEGAL_PORT"
+mkdir -p "$WORK/legal"
+printf '# תנאי שימוש\n\n## 1. השירות\n\nטקסט **לבדיקה** בלבד.\n' >"$WORK/legal/terms.md"
+printf '# מדיניות פרטיות\n\n## 1. המידע\n\n| המידע | כמה זמן |\n| --- | --- |\n| בדיקה | 30 יום |\n' >"$WORK/legal/privacy.md"
+APP_BASE_URL="$HTTP_TEST_LEGAL_URL" LEGAL_PAGES=true RETENTION_ENABLED=true LEGAL_DIR="$WORK/legal" LEGAL_VERSION=test-1 PORT="$LEGAL_PORT" \
+  pnpm --filter @hilatech-ks/web exec next start --port "$LEGAL_PORT" >"$WORK/web-legal.log" 2>&1 &
+LEGAL_PID=$!
+for port in "$PORT" "$LEGAL_PORT"; do
+  for _ in $(seq 1 60); do curl -sf -o /dev/null "http://localhost:$port/en" && break; sleep 0.5; done
+done
 
 set +e
 # RUN replaces the default runner (used by scripts/ui-checks.sh for the browser checks).
 ${RUN:-pnpm exec vitest run --config vitest.http.config.mts}
 STATUS=$?
 set -e
-if [ $STATUS -ne 0 ]; then echo "--- web log (tail)"; tail -30 "$WORK/web.log"; echo "--- worker log (tail)"; tail -15 "$WORK/worker.log"; fi
+if [ $STATUS -ne 0 ]; then echo "--- web log (tail)"; tail -30 "$WORK/web.log"; tail -30 "$WORK/web-legal.log"; echo "--- worker log (tail)"; tail -15 "$WORK/worker.log"; fi
 exit $STATUS

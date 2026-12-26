@@ -2,7 +2,7 @@
 import { createChatModel, createEmbeddingsProvider, createPageReader } from "@hilatech-ks/ai";
 import os from "node:os";
 import path from "node:path";
-import { BullJobQueue, createIngestionWorker, createRedis, createStorage, startHeartbeat, startStuckDocumentSweep } from "@hilatech-ks/core";
+import { BullJobQueue, createIngestionWorker, createRedis, createStorage, startHeartbeat, startRetention, startStuckDocumentSweep } from "@hilatech-ks/core";
 import { createDatabase } from "@hilatech-ks/database";
 import { getConfig, log } from "@hilatech-ks/shared";
 
@@ -29,6 +29,7 @@ log("info", "worker.started", {
 // Documents left queued or processing with no job behind them are marked failed, so they can be retried.
 const sweepQueue = new BullJobQueue(config.REDIS_URL);
 const stopSweep = startStuckDocumentSweep({ config, db: database.db }, sweepQueue);
+const stopRetention = config.RETENTION_ENABLED ? startRetention({ db: database.db }) : null;
 
 // Alive means: the queue consumer is running and Redis answers. The probe has a connection of
 // its own, because the queue library keeps its connection to itself.
@@ -42,6 +43,7 @@ const heartbeat = startHeartbeat({
 const shutdown = async () => {
   heartbeat.stop();
   stopSweep();
+  stopRetention?.();
   probe.disconnect();
   await worker.close();
   await sweepQueue.close();

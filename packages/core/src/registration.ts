@@ -15,6 +15,8 @@ export type PendingRegistration = {
   /** Already hashed. The plain password is never stored, not even here. */
   passwordHash: string;
   locale: "en" | "he";
+  /** The terms and privacy policy that were accepted in the form, while they are switched on. */
+  legal?: { version: string; documentHash: string; acceptedAt: string };
 };
 
 export const PENDING_REGISTRATION_TTL_SECONDS = 3600;
@@ -76,7 +78,13 @@ function parse(raw: string | null): PendingRegistration | null {
   try {
     const value = JSON.parse(raw) as Partial<PendingRegistration>;
     if (typeof value.email !== "string" || typeof value.name !== "string" || typeof value.passwordHash !== "string") return null;
-    return { email: value.email, name: value.name, passwordHash: value.passwordHash, locale: value.locale === "he" ? "he" : "en" };
+    return {
+      email: value.email,
+      name: value.name,
+      passwordHash: value.passwordHash,
+      locale: value.locale === "he" ? "he" : "en",
+      ...(value.legal ? { legal: value.legal } : {}),
+    };
   } catch {
     return null;
   }

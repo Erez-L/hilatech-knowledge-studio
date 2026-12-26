@@ -200,6 +200,22 @@ Tenant: `organization_id`. No tenant policy, like `memberships`: an invitation i
 
 Indexes: `UNIQUE (organization_id, email) WHERE accepted_at IS NULL AND revoked_at IS NULL` (one open invitation per address). The application role may select, insert and update, not delete.
 
+### 3.4b `legal_acceptances`
+
+Tenant: none; it belongs to a person. One row for each version of the terms and the privacy policy that they accepted. Written only while `LEGAL_PAGES` is on.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` PK | |
+| `user_id` | `uuid NOT NULL → users(id) ON DELETE CASCADE` | |
+| `version` | `text NOT NULL` | `LEGAL_VERSION` at that moment |
+| `document_hash` | `text NOT NULL` | SHA-256 of both texts as they were served |
+| `locale` | `text NOT NULL` | language of the screen |
+| `source` | `text NOT NULL` | `sign_up`, `invitation` or `sign_in` (an account from before the version) |
+| `accepted_at` | `timestamptz NOT NULL` | when the box was ticked |
+
+`UNIQUE (user_id, version)`. The application role may select and insert, not change or delete.
+
 ### 3.5 `workspaces`
 
 Tenant: `organization_id`. The first delivery creates one default workspace per organization; the table exists so that collections or multiple workspaces (P1) need no schema change to tenant scoping.
@@ -549,7 +565,6 @@ Other deletions:
 | Delete conversation | Cascades to messages and citations |
 | Delete user | Cascades to sessions, memberships, accounts and the user's conversations; `documents.uploaded_by_user_id` becomes null |
 | Delete organization | Cascades to all tenant tables, usage events included; audit rows remain with the organization ID |
-| Demo conversation retention | Purged by job after `DEMO_CONVERSATION_TTL_HOURS` |
 
 ### 6.1 Account deletion
 
@@ -562,6 +577,18 @@ Other deletions:
 5. After the commit the stored files are deleted, up to three attempts each. A file that could not be removed is logged as `storage.delete_failed` with its organization ID; the row is gone, so it is unreachable, and an operator can clear the `org/{id}/` prefix.
 
 What remains: audit rows and, in organizations that stay, usage events and summaries, all with the person's former ID and no name or address; documents they uploaded to an organization that stays; a request sent through the contact form, which is not linked to an account; and backups until they expire.
+
+### 6.2 Deletion by age
+
+Off by default. With `RETENTION_ENABLED=true` the worker runs this when it starts and once a day (`packages/database/src/retention.ts`):
+
+| Data | Deleted |
+|---|---|
+| Conversations of the public demo | 30 days after the last message |
+| Requests from the contact form | 12 months after they were sent |
+| Audit events, and sessions that have ended | after 24 months |
+
+Conversations and documents of accounts are never deleted by age. The application role cannot delete audit events or contact requests: the function `purge_expired_records` does it with the owner's rights, and its periods are written in the function, so a caller cannot remove anything newer. The first run also deletes what is already older than these periods. The copy of a contact request that was mailed to the owner is outside the database.
 
 ## 7. Tenant isolation in the database
 
@@ -592,7 +619,7 @@ RLS is not a substitute for the application-level filter; it exists so that a fo
 - One `organizations` row with `kind = 'demo'` and a fixed slug, one workspace, and the Northstar Business Services sample documents. Created only by the seed script, which runs as `hks_owner` through the same ingestion code path as uploads (so demo chunks and embeddings are real pipeline output, not hand-written rows).
 - No `memberships` rows. Nobody signs in to the demo organization. Anonymous visitors reach it through the demo session described in `ARCHITECTURE.md` section 12.
 - Read-only for the application role. Policies on `documents`, `document_chunks`, `chunk_embeddings` and `ingestion_jobs` add `AND NOT is_demo_organization(organization_id)` to `WITH CHECK` and to the `UPDATE`/`DELETE` policies, where `is_demo_organization` is a stable SQL function. `hks_app` therefore cannot add, change or remove demo documents even if an application check is missed. The API additionally returns `403 demo_read_only` for document writes in a demo context.
-- Writable in the demo organization: `conversations`, `messages`, `citations`, `usage_events`, `audit_events` — scoped by `demo_session_id`, rate limited, and purged after the retention window.
+- Writable in the demo organization: `conversations`, `messages`, `citations`, `usage_events`, `audit_events` — scoped by `demo_session_id`, rate limited. With `RETENTION_ENABLED=true`, conversations go after 30 days (section 6.2).
 - Isolation from private tenants is the ordinary tenant isolation: the demo context carries the demo `organization_id`, every query filters on it, and RLS enforces it. Demo objects live under the demo organization's own key prefix.
 - Demo embeddings follow the same index rules. If the deployment runs in sample mode, demo vectors sit under the `test_double` index and every answer is labelled as a sample.
 

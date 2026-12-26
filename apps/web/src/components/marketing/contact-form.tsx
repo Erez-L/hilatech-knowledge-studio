@@ -12,6 +12,7 @@ import {
   type ContactResponse,
 } from "@/lib/contact";
 import { cn } from "@/lib/cn";
+import { ContactPrivacyNote } from "@/components/legal/legal-links";
 import { Button } from "@/components/ui/button";
 
 type Status = "idle" | "submitting" | "success";
@@ -134,6 +135,7 @@ export function ContactForm() {
           <input type="text" name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
+      <ContactPrivacyNote className="text-small text-on-stage-muted sm:col-span-2" />
       <div className="flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-center">
         <Button type="submit" variant="accent" size="lg" disabled={status === "submitting"} className="disabled:opacity-80">
           {status === "submitting" && <LoaderCircle className="animate-spin" aria-hidden />}

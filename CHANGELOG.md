@@ -9,6 +9,8 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 - Operator API (`/api/v1/operator`) for the company that runs the service: organizations, users, AI usage, activity and contact-form requests across the installation, and blocking a user. Off by default. It takes its own key, connects with its own database role that has no right to documents, questions or answers, and records every change.
 - A button that shows or hides the password on every password field: sign-in, sign-up, choosing a new password and accepting an invitation. The button and the password are on the left in both languages.
 - Deleting your own account, on a new Account screen opened from the bottom of the side panel. The screen lists what will be deleted, asks for the password and confirms once more. It deletes the account, its sessions and its conversations, and every organization that has no other member, with its documents and stored files. An organization with other people stays, with its documents; its only owner has to hand over the ownership or remove the others first.
+- Terms of use and privacy policy, switched off: `/terms` and `/privacy`, links in the footer and on the sign-in pages, a note under the contact form, a box at sign-up and on an invitation, and one question to accounts that have not accepted the current version. Who accepted which version and when is recorded. The texts are not in this repository; a server without them cannot switch this on.
+- Deletion by age, switched off: with `RETENTION_ENABLED=true` the worker deletes conversations of the public demo after 30 days, contact requests after 12 months, and audit events and ended sessions after 24 months.
 
 ## 1.1.1 - 2026-12-22
 

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { use } from "react";
+import { LegalFooter } from "@/components/legal/legal-links";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { Logo } from "@/components/shared/logo";
@@ -40,6 +41,7 @@ export default function AuthLayout({ children, params }: { children: ReactNode; 
             )}
           </div>
         </main>
+        <LegalFooter />
       </div>
 
       {/* Brand panel: the product's idea in one image — a quoted passage, marked. */}

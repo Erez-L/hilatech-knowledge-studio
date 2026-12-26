@@ -165,6 +165,21 @@
     "navLabel": "Footer",
     "rights": "© {year} HilaTech"
   },
+  "legal": {
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "hebrewOnly": "This document is available in Hebrew only for now. The Hebrew text is the binding one.",
+    "consent": "I have read the <terms>terms of use</terms> and the <privacy>privacy policy</privacy>, and I accept them.",
+    "required": "To continue, tick the box to accept the terms and the privacy policy.",
+    "changed": "The terms were updated while this page was open. Reload it to read and accept the new version.",
+    "failed": "Your answer could not be saved. Try again in a moment.",
+    "gateTitle": "Terms of use and privacy policy",
+    "gateBody": "Before you go on, read the two documents and confirm that you accept them. Your documents and conversations stay as they are.",
+    "accept": "Accept and continue",
+    "signOut": "Sign out",
+    "deleteAccount": "I do not accept, take me to deleting my account",
+    "contactNote": "Giving these details is your choice. We use them to answer you, as the <privacy>privacy policy</privacy> explains."
+  },
   "workspace": {
     "workspaceName": "Demo workspace",
     "backToSite": "Back to site",

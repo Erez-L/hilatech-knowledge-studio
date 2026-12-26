@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AcceptInvitation } from "@/components/auth/auth-forms";
+import { getLegal } from "@/server/legal";
+import { backendConfigured } from "@/server/services";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -10,5 +12,5 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
-  return <AcceptInvitation token={typeof token === "string" ? token : null} />;
+  return <AcceptInvitation token={typeof token === "string" ? token : null} legalVersion={backendConfigured() ? (getLegal()?.version ?? null) : null} />;
 }

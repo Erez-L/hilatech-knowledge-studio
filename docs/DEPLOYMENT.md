@@ -187,7 +187,8 @@ This table is the specification for `.env.example`, which must list the same nam
 | `DEMO_CHAT_ENABLED` | no | `true` | no | Kill switch |
 | `DEMO_QUERIES_PER_MINUTE`, `DEMO_QUERIES_PER_DAY` | no | `5`, `20` (proposal) | no | Per visitor |
 | `DEMO_DAILY_TOKEN_BUDGET` | no | `1000000` (proposal) | no | Global circuit breaker |
-| `DEMO_CONVERSATION_TTL_HOURS` | no | `24` (proposal) | no | |
+| `RETENTION_ENABLED` | no | `false` | no | Deletion by age, demo conversations included (`DATABASE_SCHEMA.md` section 6.2) |
+| `LEGAL_PAGES`, `LEGAL_DIR`, `LEGAL_VERSION` | no | off | no | Terms and privacy policy (`SECURITY.md` section 4.2c) |
 | `DEMO_SESSION_SECRET` | yes | — | yes | Signs the anonymous demo cookie |
 | `WORKER_CONCURRENCY` | no | `2` | no | |
 | `INGESTION_JOB_TIMEOUT_MS` | no | `300000` | no | |

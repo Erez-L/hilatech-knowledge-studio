@@ -2,6 +2,7 @@ import "server-only";
 import { getProject, isUuid, listMemberships, withTenant, type MembershipView, type Role, type TenantContext } from "@hilatech-ks/database";
 import { AppError } from "@hilatech-ks/shared";
 import { getAuth } from "./auth";
+import { mustAcceptLegal } from "./legal";
 import { getServices } from "./services";
 
 export type RequestContext = {
@@ -28,11 +29,18 @@ export const PROJECT_HEADER = "x-hks-project";
  * The same goes for the project: a header may name a project of the ACTIVE
  * organization, looked up inside that organization; anything else falls back
  * to the organization's default project.
+ *
+ * While the terms are on, a person who has not accepted the current version is refused. `beforeTerms` is for
+ * what a person needs who does not accept and wants to leave: their own names, and the members of the organization,
+ * because a sole owner has to hand it over or remove the others before the account can be deleted.
  */
-export async function requireContext(request: Request): Promise<RequestContext> {
+export async function requireContext(request: Request, options: { beforeTerms?: boolean } = {}): Promise<RequestContext> {
   const { db } = getServices();
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session) throw new AppError("unauthenticated", "Sign in to continue");
+  if (!options.beforeTerms && (await mustAcceptLegal(session.user.id))) {
+    throw new AppError("legal_acceptance_required", "Accept the terms and the privacy policy to continue");
+  }
 
   const memberships = await listMemberships(db, session.user.id);
   // Images and downloads are loaded by the browser itself and cannot carry a header, so a GET

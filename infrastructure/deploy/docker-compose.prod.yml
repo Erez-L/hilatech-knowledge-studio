@@ -91,6 +91,9 @@ services:
       timeout: 5s
       retries: 8
       start_period: 30s
+    # terms.md and privacy.md, used with LEGAL_PAGES=true. Empty until then.
+    volumes:
+      - ./legal:/srv/legal:ro
     networks:
       default:
       edge:

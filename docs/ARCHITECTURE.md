@@ -372,6 +372,8 @@ Secrets come from environment variables locally and from a secret manager in dep
 | Registration | `POST /api/v1/auth/register` | Public, rate limited; disabled when sign-up is closed | Create user, organization, default workspace |
 | Current user | `GET /api/v1/me` | Session | User, memberships, active organization and workspace, `pipelineMode`, feature flags |
 | Own account | `GET, DELETE /api/v1/account` | Session; a membership is not needed. `DELETE` also needs the password | What deleting the account would do; delete it |
+| Terms and privacy policy | `GET /api/v1/legal` | Public | The current version, or null while they are off |
+| Accepting them | `POST /api/v1/account/legal-acceptance` | Session; a membership is not needed | Records the current version for the signed-in person |
 | Upload initiation | `POST /api/v1/documents/uploads` | Session | Validate `{ filename, sizeBytes, mimeType, sha256? }`; create document; return presigned POST |
 | Upload completion | `POST /api/v1/documents/{documentId}/complete` | Session | Verify object; enqueue ingestion; returns `202` |
 | List / search documents | `GET /api/v1/documents?q=&status=&type=&sort=&cursor=` | Session or demo session | Library listing and filename/metadata search |
@@ -400,7 +402,7 @@ BullMQ queues on Redis. Job payloads carry identifiers and the correlation ID on
 |---|---|---|---|---|
 | `ingestion` | `ingest-document` | Upload completion | 3, exponential from 10 s | `jobId = documentId` for idempotency. Permanent failures (unsupported, malformed, scanned) are not retried. |
 | `maintenance` | `delete-document` | Delete request | 5, exponential | Removes database rows, then the object; see `DATABASE_SCHEMA.md` section 6. |
-| `maintenance` | `purge-demo-conversations` | Repeatable, hourly | 1 | Removes demo conversations older than the retention window. |
+| none | `startRetention` in the worker | At start and once a day, with `RETENTION_ENABLED=true` | next day | Deletes expired records; see `DATABASE_SCHEMA.md` section 6.2. |
 | `maintenance` | `sweep-stale-uploads` | Repeatable, hourly | 1 | Removes `pending_upload` documents older than 24 h and their objects. |
 | `reindex` | `reindex-document` | Operator command | 3 | Re-embeds one document into a building embedding index. |
 

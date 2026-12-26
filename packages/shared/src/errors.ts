@@ -4,6 +4,8 @@ export const ERROR_CODES = [
   "validation",
   "unauthenticated",
   "forbidden",
+  /** The signed-in person, or the sign-up form, has not accepted the current terms and privacy policy. */
+  "legal_acceptance_required",
   "not_found",
   "conflict",
   "rate_limited",
@@ -33,6 +35,7 @@ const STATUS: Record<ErrorCode, number> = {
   validation: 422,
   unauthenticated: 401,
   forbidden: 403,
+  legal_acceptance_required: 403,
   not_found: 404,
   conflict: 409,
   rate_limited: 429,

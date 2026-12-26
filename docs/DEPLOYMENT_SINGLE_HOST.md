@@ -44,6 +44,19 @@ Off until these steps are done. What it can and cannot read: `docs/SECURITY.md` 
 3. On the proxy: the operator block of `Caddyfile.snippet`, and `OPERATOR_ALLOWED_IPS` with the operator server's address in the proxy's environment. The other product's Caddyfile has the block for both sites once its own operator API is deployed.
 4. From any other machine, `https://<domain>/api/v1/operator/overview` must answer 404.
 
+## Terms, privacy policy and deletion by age (off by default)
+
+Only after the wording is approved:
+
+1. Put the two approved texts in `/opt/knowledge-studio/legal/` as `terms.md` and `privacy.md`. They are Hebrew text with `##` headings, lists and tables. No note in square brackets may be left in them. The container does not run as root: `chmod 755 legal && chmod 644 legal/*.md`.
+2. With the current `docker-compose.prod.yml`, and `deploy.sh`, take a backup, then add to `.env`: `LEGAL_PAGES=true`, `LEGAL_DIR=/srv/legal`, `LEGAL_VERSION=<date the texts take effect>`, `RETENTION_ENABLED=true`. The policy states how long things are kept, so the first does not start without the last.
+3. `./deploy.sh <the tag that is running>`. It stops before touching the running version when a text cannot be read. If the web container still does not become healthy, take the lines out of `.env` and deploy again.
+4. Check `/he/terms`, `/he/privacy`, the box on the sign-up page, and that an existing account is asked once.
+
+After a change in the texts, give a new `LEGAL_VERSION`: everyone is asked again.
+
+`RETENTION_ENABLED=true` starts the deletion by age (`DATABASE_SCHEMA.md` section 6.2), and can also be used without the texts. Take a backup first: the first run also deletes everything that is already past its time, and it cannot be undone.
+
 ## Two things that are easy to get wrong
 
 1. **Service names.** The web container is on two networks. On the proxy's network the other product also has services called `postgres` and `redis`. With those names in this stack, the web container connected to the other product's Redis and tried its Postgres. The services are therefore named `ks-postgres` and `ks-redis`. The same applies to `web`: Docker registers every service name as an alias on each network the container joins, so a service called `web` here was also reachable as `web` on the proxy's network, next to the other product's own `web`, and the proxy intermittently served this app on the other product's domain. The services are therefore named `ks-web` and `ks-worker` (containers `knowledge-studio-ks-web-1` and `knowledge-studio-ks-worker-1`); the proxy keeps reaching this app through the alias `knowledge-studio-web`. Never give a service here a name that exists in the other stack.
