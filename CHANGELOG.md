@@ -4,6 +4,10 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+### Added
+
+- A button that shows or hides the password on every password field: sign-in, sign-up, choosing a new password and accepting an invitation. The button and the password are on the left in both languages.
+
 ## 1.1.1 - 2026-12-22
 
 ### Added
