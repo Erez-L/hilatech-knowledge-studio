@@ -13,10 +13,12 @@ export class Client {
   readonly ip = ((n: number) => `198.18.${Math.floor(n / 250)}.${(n % 250) + 1}`)(ipCounter++);
   organizationId: string | null = null;
 
+  constructor(readonly base = BASE) {}
+
   async request(path: string, init: RequestInit & { origin?: string | null; json?: unknown } = {}) {
     const headers = new Headers(init.headers);
     if (this.cookies.size) headers.set("cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
-    const origin = init.origin === undefined ? BASE : init.origin;
+    const origin = init.origin === undefined ? this.base : init.origin;
     if (origin) headers.set("origin", origin);
     // The server trusts one proxy hop; the first entry is what a client could forge.
     headers.set("x-forwarded-for", `198.51.100.250, ${this.ip}`);
@@ -26,7 +28,7 @@ export class Client {
       headers.set("content-type", "application/json");
       body = JSON.stringify(init.json);
     }
-    const response = await fetch(BASE + path, { ...init, headers, body, redirect: "manual" });
+    const response = await fetch(this.base + path, { ...init, headers, body, redirect: "manual" });
     for (const cookie of response.headers.getSetCookie()) {
       const [pair] = cookie.split(";");
       const index = pair!.indexOf("=");
@@ -96,8 +98,8 @@ export async function lastLink(to: string, kind: string): Promise<string> {
  * Step one of sign-up (server/registration.ts): the form is posted and a confirmation link is
  * mailed. No account exists yet. The server answers 202 for any valid form.
  */
-export const startSignUp = (client: Client, form: { name: string; email: string; password?: string; locale?: "en" | "he" }) =>
-  client.post("/api/v1/auth/register", { name: form.name, email: form.email, password: form.password ?? PASSWORD, locale: form.locale ?? "en" });
+export const startSignUp = (client: Client, form: { name: string; email: string; password?: string; locale?: "en" | "he"; legalVersion?: string }) =>
+  client.post("/api/v1/auth/register", { name: form.name, email: form.email, password: form.password ?? PASSWORD, locale: form.locale ?? "en", legalVersion: form.legalVersion });
 
 /** The one-time token inside the confirmation link that was mailed to an address. */
 export async function signUpToken(email: string): Promise<string> {

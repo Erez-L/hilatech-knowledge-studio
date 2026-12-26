@@ -11,3 +11,4 @@ export * from "./registration.ts";
 export * from "./summarize.ts";
 export * from "./health.ts";
 export * from "./account.ts";
+export * from "./retention.ts";

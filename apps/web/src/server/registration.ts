@@ -1,11 +1,12 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { findUserByEmail } from "@hilatech-ks/database";
+import { findUserByEmail, recordLegalAcceptance } from "@hilatech-ks/database";
 import { AppError, log } from "@hilatech-ks/shared";
 import { getAuth } from "./auth";
 import { sendAuthMail } from "./auth-mail";
 import { enforceRateLimit } from "./http";
+import { acceptedLegal } from "./legal";
 import { getServices } from "./services";
 
 /**
@@ -25,6 +26,8 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().min(10).max(128),
   locale: z.enum(["en", "he"]),
+  /** The version of the terms and privacy policy that was on the form when the box was ticked. */
+  legalVersion: z.string().max(40).optional(),
 });
 export const resendSchema = registerSchema.pick({ email: true, locale: true });
 export const verifySchema = z.object({ token: z.string().min(20).max(200) });
@@ -49,6 +52,7 @@ const confirmationLink = (locale: string, token: string) =>
 export async function startRegistration(input: z.infer<typeof registerSchema>, ip: string | null): Promise<void> {
   const mailer = requireOpenSignUp();
   const { config, db, pendingRegistrations } = getServices();
+  const legal = acceptedLegal(input.legalVersion);
   await enforceRateLimit("signup-ip", who(ip), config.LIMIT_AUTH_ATTEMPTS_PER_MINUTE, 60);
   await enforceRateLimit("signup-email", emailKey(input.email), 3, 3600);
 
@@ -58,7 +62,13 @@ export async function startRegistration(input: z.infer<typeof registerSchema>, i
   }
   const context = await getAuth().$context;
   const passwordHash = await context.password.hash(input.password);
-  const token = await pendingRegistrations.put({ email: input.email, name: input.name, passwordHash, locale: input.locale });
+  const token = await pendingRegistrations.put({
+    email: input.email,
+    name: input.name,
+    passwordHash,
+    locale: input.locale,
+    ...(legal ? { legal: { ...legal, acceptedAt: new Date().toISOString() } } : {}),
+  });
   await sendAuthMail(mailer, "verify_email", { email: input.email, locale: input.locale }, confirmationLink(input.locale, token));
   log("info", "signup.confirmation_sent", {});
 }
@@ -93,5 +103,9 @@ export async function completeRegistration(token: string, ip: string | null): Pr
   );
   if (!user) throw new AppError("internal", "The account could not be created");
   await context.internalAdapter.linkAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: pending.passwordHash });
+  if (pending.legal) {
+    const { version, documentHash, acceptedAt } = pending.legal;
+    await recordLegalAcceptance(db, { userId: user.id, version, documentHash, locale: pending.locale, source: "sign_up", acceptedAt: new Date(acceptedAt) });
+  }
   log("info", "signup.completed", {});
 }

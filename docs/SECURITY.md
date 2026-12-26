@@ -94,6 +94,10 @@ People join an organization only by accepting an invitation; there is no endpoin
 
 A person deletes only their own account; no endpoint takes a user ID for it. The request needs a session and the password again, so an unattended browser is not enough, and allows 5 attempts in 15 minutes per account. The caller names the organizations they were told would be deleted, but this can only stop a deletion: which organizations are deleted is decided on the server, from the memberships, inside the transaction. An organization with other members is never deleted this way. Order, outcomes and what remains: `DATABASE_SCHEMA.md` section 6.1.
 
+### 4.2c Terms and privacy policy
+
+Off by default (`LEGAL_PAGES`). While they are on, sign-up and an invitation for a new account need the current version accepted, and `requireContext` refuses every request of a person who has not accepted it (`403 legal_acceptance_required`); their own name and organizations, accepting, and deleting the account stay open. The texts are not in this repository. If a text is missing, empty or still holds a note in square brackets, sign-up stops and `/api/health` fails, so a deployment does not go through.
+
 ### 4.3 Tenant isolation
 
 Enforced at four levels; each is designed to hold if the one above it fails.
@@ -238,7 +242,7 @@ Abuse controls:
 - IP-based limits use the client address from the trusted proxy header only (`TRUSTED_PROXY_HOPS` configured per deployment); an untrusted `X-Forwarded-For` value is ignored.
 - Demo session cookies are signed; creating many sessions does not bypass the IP and global limits.
 - The contact form has a honeypot field, a minimum fill time, server-side validation and length limits. A bot challenge (for example Cloudflare Turnstile) is an optional addition for the contact form and demo if automated traffic appears; it is not in the first delivery.
-- Demo conversations are purged after the retention window, so the demo does not accumulate visitor text.
+- With `RETENTION_ENABLED=true`, demo conversations are deleted after 30 days, so the demo does not accumulate visitor text.
 - One concurrent chat stream per subject; a second request while one is open returns `429`.
 
 ## 10. Audit events
@@ -259,7 +263,7 @@ Stored in `audit_events` (append-only for the application role). Each event has 
 | `operator.user_blocked`, `operator.user_unblocked`, `operator.request_handled`, `operator.request_reopened` | Changes made through the operator API (section 4.4) |
 | `reindex.started`, `reindex.activated` | Operator actions on embedding indexes |
 
-Ordinary chat questions are not audit events; they are covered by `usage_events` without content. Audit rows are readable by organization owners and admins for their own organization only. Retention is a deployment setting.
+Ordinary chat questions are not audit events; they are covered by `usage_events` without content. Audit rows are readable by organization owners and admins for their own organization only. With `RETENTION_ENABLED=true` they are deleted after 24 months (`DATABASE_SCHEMA.md` section 6.2).
 
 ## 11. Web application controls
 
@@ -307,7 +311,7 @@ Fonts are self-hosted, so no third-party font or script origin is needed. A nonc
 ## 13. Privacy notes
 
 - Question text and retrieved document chunks are sent to the configured model provider; chunk text is sent to the embeddings provider. With cross-Region inference profiles on Amazon Bedrock, requests can be processed in other Regions within the profile's geography, or anywhere for the global profile. The owner chooses the profile (`DEPLOYMENT.md`). This is disclosed in the product's trust section in plain language.
-- The demo uses fictional documents only. Visitors are told not to enter personal or confidential information; demo conversations are deleted after the retention window.
+- The demo uses fictional documents only. Visitors are told not to enter personal or confidential information; demo conversations are deleted after 30 days when `RETENTION_ENABLED=true`.
 - Deletion behaviour, including what remains in past answers and in backups, is defined in `DATABASE_SCHEMA.md` section 6.
 - Contact leads are stored with the minimum fields and are accessible to operators only.
 

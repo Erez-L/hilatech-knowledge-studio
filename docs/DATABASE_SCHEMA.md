@@ -200,6 +200,22 @@ Tenant: `organization_id`. No tenant policy, like `memberships`: an invitation i
 
 Indexes: `UNIQUE (organization_id, email) WHERE accepted_at IS NULL AND revoked_at IS NULL` (one open invitation per address). The application role may select, insert and update, not delete.
 
+### 3.4b `legal_acceptances`
+
+Tenant: none; it belongs to a person. One row for each version of the terms and the privacy policy that they accepted. Written only while `LEGAL_PAGES` is on.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` PK | |
+| `user_id` | `uuid NOT NULL → users(id) ON DELETE CASCADE` | |
+| `version` | `text NOT NULL` | `LEGAL_VERSION` at that moment |
+| `document_hash` | `text NOT NULL` | SHA-256 of both texts as they were served |
+| `locale` | `text NOT NULL` | language of the screen |
+| `source` | `text NOT NULL` | `sign_up`, `invitation` or `sign_in` (an account from before the version) |
+| `accepted_at` | `timestamptz NOT NULL` | when the box was ticked |
+
+`UNIQUE (user_id, version)`. The application role may select and insert, not change or delete.
+
 ### 3.5 `workspaces`
 
 Tenant: `organization_id`. The first delivery creates one default workspace per organization; the table exists so that collections or multiple workspaces (P1) need no schema change to tenant scoping.
@@ -549,7 +565,6 @@ Other deletions:
 | Delete conversation | Cascades to messages and citations |
 | Delete user | Cascades to sessions, memberships, accounts and the user's conversations; `documents.uploaded_by_user_id` becomes null |
 | Delete organization | Cascades to all tenant tables, usage events included; audit rows remain with the organization ID |
-| Demo conversation retention | Purged by job after `DEMO_CONVERSATION_TTL_HOURS` |
 
 ### 6.1 Account deletion
 
@@ -562,6 +577,18 @@ Other deletions:
 5. After the commit the stored files are deleted, up to three attempts each. A file that could not be removed is logged as `storage.delete_failed` with its organization ID; the row is gone, so it is unreachable, and an operator can clear the `org/{id}/` prefix.
 
 What remains: audit rows and, in organizations that stay, usage events and summaries, all with the person's former ID and no name or address; documents they uploaded to an organization that stays; a request sent through the contact form, which is not linked to an account; and backups until they expire.
+
+### 6.2 Deletion by age
+
+Off by default. With `RETENTION_ENABLED=true` the worker runs this when it starts and once a day (`packages/database/src/retention.ts`):
+
+| Data | Deleted |
+|---|---|
+| Conversations of the public demo | 30 days after the last message |
+| Requests from the contact form | 12 months after they were sent |
+| Audit events, and sessions that have ended | after 24 months |
+
+Conversations and documents of accounts are never deleted by age. The application role cannot delete audit events or contact requests: the function `purge_expired_records` does it with the owner's rights, and its periods are written in the function, so a caller cannot remove anything newer. The first run also deletes what is already older than these periods. The copy of a contact request that was mailed to the owner is outside the database.
 
 ## 7. Tenant isolation in the database
 

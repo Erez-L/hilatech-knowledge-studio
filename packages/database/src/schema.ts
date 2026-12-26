@@ -107,6 +107,17 @@ export const verifications = pgTable("verifications", {
   updatedAt: updatedAt(),
 });
 
+/** Which version of the terms and the privacy policy a person accepted, and when. Written once, never changed. */
+export const legalAcceptances = pgTable("legal_acceptances", {
+  id: id(),
+  userId: uuid("user_id").notNull(),
+  version: text("version").notNull(),
+  documentHash: text("document_hash").notNull(),
+  locale: text("locale").$type<Locale>().notNull(),
+  source: text("source").$type<"sign_up" | "invitation" | "sign_in">().notNull(),
+  acceptedAt: ts("accepted_at").notNull().defaultNow(),
+});
+
 export const memberships = pgTable("memberships", {
   id: id(),
   organizationId: uuid("organization_id").notNull(),

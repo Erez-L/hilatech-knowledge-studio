@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { parseConfig } from "@hilatech-ks/shared";
+import { hasOpenNote, parseLegalText } from "../../src/lib/legal";
+
+describe("text of the terms and the privacy policy", () => {
+  it("is split into headings, paragraphs, lists and tables; the first-level title is left to the page", () => {
+    const source = ["# Title", "", "First **bold** line.", "Second line.", "", "- a", "- b", "", "- c", "", "## 1. Heading", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "| C |", "| --- |"].join("\n");
+    expect(parseLegalText(source)).toEqual([
+      { kind: "paragraph", text: "First **bold** line." },
+      { kind: "paragraph", text: "Second line." },
+      { kind: "list", items: ["a", "b"] },
+      { kind: "list", items: ["c"] },
+      { kind: "heading", text: "1. Heading" },
+      { kind: "table", head: ["A", "B"], rows: [["1", "2"]] },
+      { kind: "table", head: ["C"], rows: [] },
+    ]);
+  });
+
+  it("is refused while a note in square brackets is still open", () => {
+    expect(hasOpenNote("נמחק אחרי 30 יום **[החלטה 2]**")).toBe(true);
+    expect(hasOpenNote("בתוקף מיום [תאריך]")).toBe(true);
+    expect(hasOpenNote("See [the site](https://example.com) (section 3).")).toBe(false);
+  });
+});
+
+describe("switches", () => {
+  it("are off by default, and the texts cannot be switched on without a place and a version", () => {
+    expect(parseConfig({})).toMatchObject({ LEGAL_PAGES: false, RETENTION_ENABLED: false });
+    expect(() => parseConfig({ LEGAL_PAGES: "true" })).toThrow(/LEGAL_DIR and LEGAL_VERSION/);
+    expect(() => parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "" })).toThrow(/LEGAL_VERSION/);
+    expect(parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "2027-01-10" }).LEGAL_PAGES).toBe(true);
+  });
+});

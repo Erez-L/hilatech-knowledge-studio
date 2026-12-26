@@ -66,6 +66,12 @@ export function AppProvider({ children, scope = "app" }: { children: ReactNode; 
         } else routerRef.current.replace("/sign-in");
         return true;
       }
+      // A new version of the terms came while the page was open: loading it again shows them. The account screen
+      // works without them.
+      if (error instanceof ApiError && error.code === "legal_acceptance_required" && !window.location.pathname.endsWith("/app/account")) {
+        window.location.reload();
+        return true;
+      }
       return false;
     },
     [scope],

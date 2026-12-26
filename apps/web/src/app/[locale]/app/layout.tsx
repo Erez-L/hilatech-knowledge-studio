@@ -4,7 +4,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { AppProvider } from "@/components/app/app-provider";
 import { AppShell } from "@/components/app/app-shell";
+import { LegalGate } from "@/components/legal/legal-gate";
 import { getAuth } from "@/server/auth";
+import { getLegal, mustAcceptLegal } from "@/server/legal";
 import { backendConfigured } from "@/server/services";
 
 export const dynamic = "force-dynamic";
@@ -30,11 +32,14 @@ export default async function AppLayout({ children, params }: { children: ReactN
   }
 
   const session = await getAuth().api.getSession({ headers: await headers() });
-  if (!session) redirect({ href: "/sign-in", locale });
+  if (!session) return redirect({ href: "/sign-in", locale });
+  const legalVersion = (await mustAcceptLegal(session.user.id)) ? getLegal()!.version : null;
 
   return (
-    <AppProvider>
-      <AppShell>{children}</AppShell>
-    </AppProvider>
+    <LegalGate version={legalVersion}>
+      <AppProvider>
+        <AppShell>{children}</AppShell>
+      </AppProvider>
+    </LegalGate>
   );
 }

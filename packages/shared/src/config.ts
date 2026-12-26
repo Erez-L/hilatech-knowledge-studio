@@ -112,6 +112,14 @@ const schema = z.object({
   // (and can be retried), unless the queue still holds its job. Checked every few minutes.
   INGESTION_STUCK_MINUTES: int(30, 5),
 
+  // Terms and privacy policy: /terms, /privacy, their links, and the acceptance at sign-up. The texts are two files
+  // outside the repository, LEGAL_DIR/terms.md and LEGAL_DIR/privacy.md. A new LEGAL_VERSION asks everyone again.
+  LEGAL_PAGES: bool,
+  LEGAL_DIR: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+  LEGAL_VERSION: z.preprocess((value) => (value === "" ? undefined : value), z.string().regex(/^[\w.-]{1,40}$/).optional()),
+  // The worker deletes demo conversations, contact requests, audit events and ended sessions past their time.
+  RETENTION_ENABLED: bool,
+
   // Operator API (/api/v1/operator). SHA-256 (hex) of the operator's key; two comma-separated values are
   // accepted while a key is being replaced. Not set or empty: the API answers 404.
   OPERATOR_KEY_SHA256: z
@@ -167,6 +175,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     problems.push(`MAIL_TRANSPORT=file is a development outbox and cannot be used in ${c.APP_ENV}`);
   }
   if (c.AUTH_SECRET !== undefined && c.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET must be at least 32 characters");
+  if (c.LEGAL_PAGES && !(c.LEGAL_DIR && c.LEGAL_VERSION)) problems.push("LEGAL_DIR and LEGAL_VERSION are required with LEGAL_PAGES");
   if (c.OPERATOR_KEY_SHA256.length > 0 && !c.OPERATOR_DATABASE_URL) problems.push("OPERATOR_DATABASE_URL is required with OPERATOR_KEY_SHA256");
   if (c.OPERATOR_DATABASE_URL !== undefined && c.OPERATOR_DATABASE_URL === c.DATABASE_URL) {
     problems.push("OPERATOR_DATABASE_URL must use a role of its own, not the application's");

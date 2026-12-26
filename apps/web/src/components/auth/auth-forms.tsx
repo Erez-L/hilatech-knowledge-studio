@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Link, useRouter } from "@/i18n/navigation";
 import { storeOrganizationId } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { LegalConsent } from "@/components/legal/legal-consent";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PasswordField } from "@/components/ui/password-field";
@@ -18,6 +19,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function useAuthMessages() {
   const t = useTranslations("auth.errors");
+  const tl = useTranslations("legal");
   const validate = (values: Partial<Record<FieldName, string>>, fields: FieldName[]): Errors => {
     const errors: Errors = {};
     for (const field of fields) {
@@ -33,6 +35,8 @@ function useAuthMessages() {
     if (error?.status === 429) return t("rateLimited");
     if (error?.status === 503) return t("notConfigured");
     switch (error?.code) {
+      case "legal_acceptance_required":
+        return tl("changed");
       case "INVALID_EMAIL_OR_PASSWORD":
       case "INVALID_PASSWORD":
       case "USER_NOT_FOUND":
@@ -71,6 +75,32 @@ async function postJson(path: string, body: object): Promise<AuthError> {
 function focusFirst(form: HTMLFormElement | null, errors: Errors) {
   const first = (["name", "email", "password"] as const).find((field) => errors[field]);
   if (first) form?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+}
+
+/** The state of the "I accept" box in a form that opens an account. Nothing to tick while there is no version. */
+function useConsent(version: string | null) {
+  const t = useTranslations("legal");
+  const [checked, setChecked] = useState(false);
+  const [missing, setMissing] = useState(false);
+  return {
+    /** True when the form may go on; otherwise the box says what is missing. */
+    given: () => {
+      const ok = version === null || checked;
+      setMissing(!ok);
+      return ok;
+    },
+    field: version !== null && (
+      <LegalConsent
+        checked={checked}
+        onChange={(value) => {
+          setChecked(value);
+          setMissing(false);
+        }}
+        error={missing ? t("required") : null}
+      />
+    ),
+    values: version === null ? {} : { legalVersion: version },
+  };
 }
 
 function FormShell({ title, body, children, footer }: { title: string; body: string; children: ReactNode; footer?: ReactNode }) {
@@ -289,8 +319,9 @@ export function VerifyEmail({ token }: { token: string | null }) {
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ legalVersion }: { legalVersion: string | null }) {
   const t = useTranslations("auth");
+  const consent = useConsent(legalVersion);
   const locale = useLocale();
   const { validate, describe } = useAuthMessages();
   const formRef = useRef<HTMLFormElement>(null);
@@ -304,13 +335,15 @@ export function SignUpForm() {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<FieldName, string>;
     const found = validate(values, ["name", "email", "password"]);
+    const agreed = consent.given();
     setErrors(found);
     setAlert(null);
     if (Object.keys(found).length) return focusFirst(formRef.current, found);
+    if (!agreed) return formRef.current?.querySelector<HTMLElement>('[name="legal"]')?.focus();
     setPending(true);
     const email = values.email.trim();
     // Nothing is stored in the database yet: the account is created when the link in the email is confirmed.
-    const error = await postJson("/api/v1/auth/register", { name: values.name.trim(), email, password: values.password, locale });
+    const error = await postJson("/api/v1/auth/register", { name: values.name.trim(), email, password: values.password, locale, ...consent.values });
     setPending(false);
     if (error) return setAlert(describe(error));
     setSentTo(email);
@@ -361,6 +394,7 @@ export function SignUpForm() {
           error={errors.password}
           required
         />
+        {consent.field}
         <SubmitButton pending={pending} label={t("signUp")} pendingLabel={t("signingUp")} />
       </form>
     </FormShell>
@@ -493,7 +527,9 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
 type InvitationInfo = { organizationName: string; email: string; role: "admin" | "member"; hasAccount: boolean; session: "none" | "match" | "other" };
 
 /** The page an invitation link opens. Joining happens when the person presses the button. */
-export function AcceptInvitation({ token }: { token: string | null }) {
+export function AcceptInvitation({ token, legalVersion }: { token: string | null; legalVersion: string | null }) {
+  const consent = useConsent(legalVersion);
+  const locale = useLocale();
   const t = useTranslations("auth");
   const ti = useTranslations("auth.invite");
   const { validate, describe } = useAuthMessages();
@@ -538,10 +574,15 @@ export function AcceptInvitation({ token }: { token: string | null }) {
   async function join(account?: { name: string; password: string }) {
     setState("working");
     setAlert(null);
-    const result = await post("/api/v1/invitations/accept", { token, ...account });
+    const result = await post("/api/v1/invitations/accept", { token, ...account, ...(account ? { ...consent.values, locale } : {}) });
     if (!result.ok) {
       if (result.status === 404) return setState("invalid");
-      setAlert(result.status === 401 || result.status === 403 ? ti("signInFirst") : describe({ status: result.status }));
+      const code = (result.payload?.error as { code?: string } | undefined)?.code;
+      setAlert(
+        code !== "legal_acceptance_required" && (result.status === 401 || result.status === 403)
+          ? ti("signInFirst")
+          : describe({ status: result.status, code }),
+      );
       return setState("ready");
     }
     const accepted = result.payload?.accepted as { organizationId: string; email: string };
@@ -564,8 +605,10 @@ export function AcceptInvitation({ token }: { token: string | null }) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<FieldName, string>;
     const found = validate(values, ["name", "password"]);
+    const agreed = consent.given();
     setErrors(found);
     if (Object.keys(found).length) return focusFirst(formRef.current, found);
+    if (!agreed) return formRef.current?.querySelector<HTMLElement>('[name="legal"]')?.focus();
     void join({ name: values.name.trim(), password: values.password });
   }
 
@@ -662,6 +705,7 @@ export function AcceptInvitation({ token }: { token: string | null }) {
           error={errors.password}
           required
         />
+        {consent.field}
         <SubmitButton pending={working} label={ti("createAndJoin")} pendingLabel={ti("joining")} />
       </form>
     </FormShell>

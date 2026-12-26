@@ -10,6 +10,7 @@ import {
   getMembership,
   listOpenInvitations,
   recordAudit,
+  recordLegalAcceptance,
   revokeInvitation,
   withTenant,
   type InvitationRow,
@@ -19,6 +20,7 @@ import { getAuth, withoutOwnOrganization } from "./auth";
 import { sendInvitationMail } from "./auth-mail";
 import type { RequestContext } from "./context";
 import { enforceRateLimit } from "./http";
+import { acceptedLegal } from "./legal";
 import { getServices } from "./services";
 
 /**
@@ -44,6 +46,9 @@ export const tokenSchema = z.object({ token: z.string().min(20).max(200) });
 export const acceptSchema = tokenSchema.extend({
   name: z.string().trim().min(1).max(120).optional(),
   password: z.string().min(10).max(128).optional(),
+  /** See registration.ts. Needed for a new account only; an existing one is asked inside the application. */
+  legalVersion: z.string().max(40).optional(),
+  locale: z.enum(["en", "he"]).optional(),
 });
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -167,6 +172,7 @@ export async function accept(input: z.infer<typeof acceptSchema>, request: Reque
   } else {
     const { name, password } = input;
     if (!name || !password) throw new AppError("validation", "Enter your name and a password of at least 10 characters");
+    const legal = acceptedLegal(input.legalVersion);
     const context = await getAuth().$context;
     const passwordHash = await context.password.hash(password);
     const user = await withoutOwnOrganization(() =>
@@ -178,6 +184,7 @@ export async function accept(input: z.infer<typeof acceptSchema>, request: Reque
     );
     if (!user) throw new AppError("internal", "The account could not be created");
     await context.internalAdapter.linkAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: passwordHash });
+    if (legal) await recordLegalAcceptance(db, { userId: user.id, ...legal, locale: input.locale ?? invitation.locale, source: "invitation" });
     userId = user.id;
     created = { name };
   }

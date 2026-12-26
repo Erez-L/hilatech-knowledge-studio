@@ -8,7 +8,7 @@ export const OPERATOR_URL = process.env.OPERATOR_DATABASE_URL!;
 const TABLES = [
   "document_summaries", "ai_budget_days", "audit_events", "contact_leads", "usage_events", "citations", "messages", "conversations",
   "ingestion_jobs", "chunk_embeddings", "embedding_indexes", "document_chunks", "documents",
-  "workspaces", "invitations", "memberships", "sessions", "accounts", "verifications", "users", "organizations", "schema_migrations",
+  "workspaces", "legal_acceptances", "invitations", "memberships", "sessions", "accounts", "verifications", "users", "organizations", "schema_migrations",
 ];
 
 /** Drops every table and re-applies migrations. Uses the owner role. */

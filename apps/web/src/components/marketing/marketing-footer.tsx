@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { Logo } from "@/components/shared/logo";
 
 /** `standalone`: see MarketingHeader. */
@@ -41,6 +42,7 @@ export function MarketingFooter({ standalone = false }: { standalone?: boolean }
                   {nav("help")}
                 </Link>
               </li>
+              <LegalLinks className="text-on-stage-muted transition-colors hover:text-on-stage" />
             </ul>
           </nav>
         </div>

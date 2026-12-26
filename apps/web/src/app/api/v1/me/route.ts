@@ -5,7 +5,7 @@ import { getServices } from "@/server/services";
 export const runtime = "nodejs";
 
 export const GET = route(async ({ request, requestId }) => {
-  const ctx = await requireContext(request);
+  const ctx = await requireContext(request, { beforeTerms: true });
   const { config, chat, embeddings } = getServices();
   return json(
     {

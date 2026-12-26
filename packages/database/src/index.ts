@@ -14,4 +14,6 @@ export * from "./budget.ts";
 export * from "./users.ts";
 export * from "./invitations.ts";
 export * from "./operator.ts";
+export * from "./legal.ts";
+export * from "./retention.ts";
 export { sql } from "drizzle-orm";
