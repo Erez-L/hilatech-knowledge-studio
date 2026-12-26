@@ -3,6 +3,7 @@ import { createDatabase, migrate, type Database } from "../src/index.ts";
 
 export const APP_URL = process.env.DATABASE_URL!;
 export const OWNER_URL = process.env.DATABASE_MIGRATION_URL!;
+export const OPERATOR_URL = process.env.OPERATOR_DATABASE_URL!;
 
 const TABLES = [
   "document_summaries", "ai_budget_days", "audit_events", "contact_leads", "usage_events", "citations", "messages", "conversations",

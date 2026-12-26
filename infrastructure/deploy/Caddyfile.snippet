@@ -3,6 +3,16 @@
 # `knowledge-studio-web` is the alias of the web container on the proxy's network.
 knowledge.hilatechdev.com {
     encode zstd gzip
+    # The operator API answers the operator's server only. OPERATOR_ALLOWED_IPS (environment of the proxy,
+    # addresses separated by spaces) names it; by default nobody outside is admitted. Leave this block out
+    # when the proxy's own Caddyfile already has it for this site.
+    @operator_outside {
+        path /api/v1/operator /api/v1/operator/*
+        not remote_ip {$OPERATOR_ALLOWED_IPS:127.0.0.1}
+    }
+    handle @operator_outside {
+        respond 404
+    }
     reverse_proxy knowledge-studio-web:3000 {
         # Answers are streamed (server-sent events): do not buffer them.
         flush_interval -1

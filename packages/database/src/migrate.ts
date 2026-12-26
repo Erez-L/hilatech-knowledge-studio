@@ -4,10 +4,13 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+const OPERATOR_ACCESS = path.join(MIGRATIONS_DIR, "..", "operator-access.sql");
 
 /**
  * Applies pending SQL migrations in filename order, each in its own
- * transaction. Must connect as the owner role, not the application role.
+ * transaction, then sets the rights of the operator role (operator-access.sql;
+ * nothing happens when that role does not exist). Must connect as the owner
+ * role, not the application role.
  */
 export async function migrate(connectionString: string): Promise<string[]> {
   const client = new pg.Client({ connectionString });
@@ -34,6 +37,7 @@ export async function migrate(connectionString: string): Promise<string[]> {
         throw new Error(`Migration ${file} failed: ${(error as Error).message}`);
       }
     }
+    await client.query(await readFile(OPERATOR_ACCESS, "utf8"));
   } finally {
     await client.query("select pg_advisory_unlock(727274)").catch(() => {});
     await client.end();

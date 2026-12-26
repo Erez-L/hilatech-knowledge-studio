@@ -386,6 +386,8 @@ Secrets come from environment variables locally and from a secret manager in dep
 | Usage summary | `GET /api/v1/usage` | Session or demo session | Remaining queries and tokens for the current window |
 | Contact / demo request | `POST /api/v1/contact` | Public, rate limited, honeypot | Persist a lead; `201` only after the row is committed |
 | Health | `GET /api/health` | Public | Liveness only; no dependency details |
+| Operator figures | `GET /api/v1/operator/overview`, `/organizations`, `/organizations/{id}`, `/users`, `/ai-usage`, `/activity`, `/contact-requests` | Operator key; off by default | Account and usage figures across organizations, no content (`SECURITY.md` section 4.4) |
+| Operator actions | `PUT /api/v1/operator/users/{id}/blocked`, `/contact-requests/{id}` | Operator key; off by default | Block or restore a user; mark a contact request handled |
 
 The same handlers serve the demo. A demo session resolves to a tenant context whose organization is the demo organization and whose capabilities exclude every write except conversation and message creation. There is no separate, weaker code path for the demo.
 

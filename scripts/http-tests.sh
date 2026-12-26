@@ -14,6 +14,10 @@ export APP_ENV=test
 export APP_BASE_URL="http://localhost:$PORT"
 export DATABASE_URL="${TEST_DATABASE_URL:-postgres://hks_app:hks_app_dev@localhost:5432/hks_test}"
 export DATABASE_MIGRATION_URL="${TEST_DATABASE_MIGRATION_URL:-postgres://hks_owner:hks_owner_dev@localhost:5432/hks_test}"
+export OPERATOR_DATABASE_URL="${TEST_OPERATOR_DATABASE_URL:-postgres://hks_operator:hks_operator_dev@localhost:5432/hks_test}"
+export HTTP_TEST_OPERATOR_KEY="http-test-operator-key-not-used-anywhere-else"
+OPERATOR_KEY_SHA256="$(printf %s "$HTTP_TEST_OPERATOR_KEY" | sha256sum | cut -d' ' -f1)"
+export OPERATOR_KEY_SHA256
 export REDIS_URL="${TEST_REDIS_URL:-redis://localhost:6380/2}"
 export AUTH_SECRET="http-test-secret-not-used-anywhere-else-0123456789"
 export MAIL_TRANSPORT=file MAIL_OUTBOX_FILE="$WORK/outbox.jsonl"

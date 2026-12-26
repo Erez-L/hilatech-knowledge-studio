@@ -134,7 +134,8 @@ and `migrate.env`. `ks-postgres` reads the role passwords only from `postgres.en
 `HKS_OWNER_PASSWORD`, `HKS_APP_PASSWORD`, formats in `env.example`); if you saved only an older `.env`,
 create `postgres.env` and `migrate.env` from its values first, or the database will not initialise.
 Start only the database (`c up -d ks-postgres`; this creates the roles with those passwords), then do
-steps 3 to 7 above. Documents whose files are in S3 open as before; the bucket is not part of
+steps 3 to 7 above. If the operator API was in use, the dump also names the role `hks_operator`: run
+`./operator-role.sh <sha256>` before step 4, or `pg_restore` stops at the first policy that names it. Documents whose files are in S3 open as before; the bucket is not part of
 the server.
 
 ## Health checks that came with this change

@@ -18,13 +18,14 @@ How the public demo at https://knowledge.hilatechdev.com is deployed. First done
 
 ## Database roles and secrets
 
-Three database roles, each given only to what needs it:
+Database roles, each given only to what needs it:
 
 | Role | Used by | Where its credentials live |
 |---|---|---|
 | `postgres` (superuser) | the database container itself, backups (`pg_dump` over the local socket, no password) | `postgres.env` as `POSTGRES_PASSWORD`, read only when the data volume is first created |
 | `hks_owner` (owns the tables) | the one-shot `migrate` job | `migrate.env` as `DATABASE_MIGRATION_URL`; its password also in `postgres.env` as `HKS_OWNER_PASSWORD` |
 | `hks_app` (subject to row level security) | `ks-web` and `ks-worker` | `.env` as `DATABASE_URL`; its password also in `postgres.env` as `HKS_APP_PASSWORD` |
+| `hks_operator` (column-level rights, no content; optional) | the operator API in `ks-web` | `operator.env` as `OPERATOR_DATABASE_URL`, written by `operator-role.sh` |
 
 `.env` is the environment of the web and worker containers, so it must hold neither the superuser password nor the owner URL. Row level security is forced on the tenant tables (migration 0006), so even the owner role sees a tenant's rows only after setting `app.organization_id`, as the application does; the superuser bypasses it, which backups rely on. The audit trail (`audit_events`) is the exception: the owner role can still read all of it.
 
@@ -33,6 +34,15 @@ Three database roles, each given only to what needs it:
 1. Create `postgres.env` and `migrate.env` beside `.env` (formats in `env.example`), mode 600, with the values now in `.env`.
 2. Remove `POSTGRES_SUPERUSER_PASSWORD`, `HKS_OWNER_PASSWORD`, `HKS_APP_PASSWORD` and `DATABASE_MIGRATION_URL` from `.env`, and check that `DATABASE_URL` names `hks_app`.
 3. Deploy (`./deploy.sh <tag>`), then confirm by name only that the web container has no `DATABASE_MIGRATION_URL`: `docker exec knowledge-studio-ks-web-1 sh -c 'env | cut -d= -f1 | grep -c MIGRATION'` prints 0.
+
+## Operator API (optional)
+
+Off until these steps are done. What it can and cannot read: `docs/SECURITY.md` section 4.4.
+
+1. On the operator's side, make a key (`openssl rand -hex 32`) and take its SHA-256 (`printf %s "$KEY" | sha256sum`). The key stays there.
+2. Here, with the current `docker-compose.prod.yml` and `operator-role.sh` in `/opt/knowledge-studio`: `./operator-role.sh <sha256>`, then `./deploy.sh <the tag that is running>`. The tag must be a version that has the operator API.
+3. On the proxy: the operator block of `Caddyfile.snippet`, and `OPERATOR_ALLOWED_IPS` with the operator server's address in the proxy's environment. The other product's Caddyfile has the block for both sites once its own operator API is deployed.
+4. From any other machine, `https://<domain>/api/v1/operator/overview` must answer 404.
 
 ## Two things that are easy to get wrong
 

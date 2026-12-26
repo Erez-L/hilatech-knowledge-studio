@@ -4,6 +4,10 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
 ## Unreleased
 
+### Added
+
+- Operator API (`/api/v1/operator`) for the company that runs the service: organizations, users, AI usage, activity and contact-form requests across the installation, and blocking a user. Off by default. It takes its own key, connects with its own database role that has no right to documents, questions or answers, and records every change.
+
 ## 1.1.1 - 2026-12-22
 
 ### Added

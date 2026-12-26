@@ -21,6 +21,8 @@ export const ERROR_CODES = [
   "not_configured",
   /** The job queue did not accept work; nothing was lost and the action can be retried. */
   "queue_unavailable",
+  /** The operator API was asked for a record that does not exist. Tells it apart from a path that is switched off. */
+  "operator_not_found",
   "internal",
 ] as const;
 
@@ -47,6 +49,7 @@ const STATUS: Record<ErrorCode, number> = {
   provider_error: 502,
   not_configured: 503,
   queue_unavailable: 503,
+  operator_not_found: 404,
   internal: 500,
 };
 
