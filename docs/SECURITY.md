@@ -106,6 +106,18 @@ Other isolation points:
 - Model requests contain chunks from exactly one tenant, selected by the query above. There is no shared prompt cache keyed by content across tenants in this design.
 - Tests: an integration suite creates two organizations and asserts that listing, detail, preview URL, chunk evidence, retrieval, deletion and conversation access all fail across the boundary — both through the API and by attempting direct repository calls with the wrong context. RLS is tested by issuing unfiltered statements as `hks_app`.
 
+### 4.4 Operator API
+
+`/api/v1/operator` gives the company that runs the service account and usage figures across organizations, lets it block or restore a user, and lists contact-form requests. It crosses the tenant boundary on purpose, so it has its own controls:
+
+- **Off by default.** Without `OPERATOR_KEY_SHA256` every path answers 404.
+- **Its own key.** The caller is a server that presents a key in `X-Operator-Key`. Only the key's SHA-256 is configured here, compared in constant time. A session, an owner's included, does not open it, and the key opens nothing else. There is no cookie, so cross-site requests do not apply.
+- **Its own database role.** It connects as `hks_operator`, never as `hks_app`. The rights in `packages/database/operator-access.sql` are per column: PostgreSQL refuses this role titles, file names, passages, questions, answers, summaries, error text, audit metadata, credentials and session tokens, also if the application code asks for them. It can write three things: a user's `disabled_at`, a request's status, and audit rows whose action starts with `operator.`; it can delete sessions.
+- **Closed at the proxy.** `infrastructure/deploy/Caddyfile.snippet` answers 404 to every address that is not the operator's.
+- **Recorded.** Every change writes an audit row in the same transaction.
+
+A leaked key, used from an admitted address, opens names and emails of users, names of organizations, usage figures and contact requests, and can block accounts. It does not open documents or conversations, sign in as anyone, or delete an account. Replace a key by adding the new hash next to the old one, switching the caller, then removing the old hash.
+
 ## 5. Upload validation
 
 Uploads go directly from the browser to object storage with a presigned POST; file bytes do not pass through the web process. Validation therefore happens in three places.
@@ -239,6 +251,7 @@ Stored in `audit_events` (append-only for the application role). Each event has 
 | `conversation.deleted` | Conversation removal |
 | `access.denied` | Authorization failure or cross-tenant attempt |
 | `limit.exceeded` | Usage budget or abuse threshold reached (sampled to avoid flooding) |
+| `operator.user_blocked`, `operator.user_unblocked`, `operator.request_handled`, `operator.request_reopened` | Changes made through the operator API (section 4.4) |
 | `reindex.started`, `reindex.activated` | Operator actions on embedding indexes |
 
 Ordinary chat questions are not audit events; they are covered by `usage_events` without content. Audit rows are readable by organization owners and admins for their own organization only. Retention is a deployment setting.

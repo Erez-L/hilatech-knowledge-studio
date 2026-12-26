@@ -6,8 +6,10 @@
 #   .env          everything web and worker need, with DATABASE_URL for the hks_app role only
 #   migrate.env   DATABASE_MIGRATION_URL (the owner role), read by the migrate job only
 #   postgres.env  the superuser, owner and application passwords, read by ks-postgres only
+#   operator.env  the operator API's key hash and database role, read by ks-web only (operator-role.sh)
 # migrate.env and postgres.env are optional so that a host that still keeps those values in
-# .env keeps working; once they are moved, web and worker no longer receive them.
+# .env keeps working; once they are moved, web and worker no longer receive them. Without operator.env
+# the operator API is off.
 #
 # The host's ports 80 and 443 belong to the reverse proxy of the other product. This stack
 # publishes no port. Its web container joins that proxy's network under the alias
@@ -74,6 +76,10 @@ services:
 
   ks-web:
     <<: *app
+    env_file:
+      - path: .env
+      - path: operator.env
+        required: false
     depends_on:
       migrate: { condition: service_completed_successfully }
       ks-redis: { condition: service_healthy }

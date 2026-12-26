@@ -571,6 +571,8 @@ CREATE POLICY tenant_isolation ON documents
 - Transaction-local settings are safe with connection pooling in transaction mode; session-level `SET` is not used.
 - A small number of operations are legitimately cross-tenant (sign-in lookup by email, listing a user's memberships, maintenance sweeps, contact leads). They run through narrowly scoped repository functions on tables without tenant policies (`users`, `memberships` by `user_id`) or through `SECURITY DEFINER` functions owned by `hks_owner`, each reviewed individually.
 
+- `hks_operator` is a third, optional role, used only by the operator API. It reads across tenants through policies of its own (`operator_read`) and has column-level grants, so it cannot read content. The rights are not in a migration, because a migration runs once and the role may be created later: `migrate()` applies `packages/database/operator-access.sql` after every run when the role exists. A new table or column is closed to it until it is named there.
+
 RLS is not a substitute for the application-level filter; it exists so that a forgotten filter returns nothing instead of another tenant's data. The policies are part of the integration test suite and need a real PostgreSQL to test.
 
 ## 8. The public demo organization

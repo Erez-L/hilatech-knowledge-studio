@@ -18,6 +18,7 @@ case "${1:-start}" in
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hks_owner') THEN CREATE ROLE hks_owner LOGIN PASSWORD 'hks_owner_dev'; END IF;
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hks_app') THEN CREATE ROLE hks_app LOGIN PASSWORD 'hks_app_dev'; END IF;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hks_operator') THEN CREATE ROLE hks_operator LOGIN PASSWORD 'hks_operator_dev'; END IF;
 END $$;
 SQL
     for db in hks_dev hks_test; do

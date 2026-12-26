@@ -111,6 +111,16 @@ const schema = z.object({
   // A document still queued or processing whose job has not moved for this long is marked failed
   // (and can be retried), unless the queue still holds its job. Checked every few minutes.
   INGESTION_STUCK_MINUTES: int(30, 5),
+
+  // Operator API (/api/v1/operator). SHA-256 (hex) of the operator's key; two comma-separated values are
+  // accepted while a key is being replaced. Not set or empty: the API answers 404.
+  OPERATOR_KEY_SHA256: z
+    .string()
+    .default("")
+    .transform((value) => value.split(",").map((part) => part.trim()).filter(Boolean))
+    .pipe(z.array(z.string().regex(/^[0-9a-f]{64}$/)).max(2)),
+  // Its own database role (hks_operator), never the application's. See packages/database/operator-access.sql.
+  OPERATOR_DATABASE_URL: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(1).optional()),
 });
 
 export type Config = Readonly<z.output<typeof schema>> & {
@@ -157,6 +167,10 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     problems.push(`MAIL_TRANSPORT=file is a development outbox and cannot be used in ${c.APP_ENV}`);
   }
   if (c.AUTH_SECRET !== undefined && c.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET must be at least 32 characters");
+  if (c.OPERATOR_KEY_SHA256.length > 0 && !c.OPERATOR_DATABASE_URL) problems.push("OPERATOR_DATABASE_URL is required with OPERATOR_KEY_SHA256");
+  if (c.OPERATOR_DATABASE_URL !== undefined && c.OPERATOR_DATABASE_URL === c.DATABASE_URL) {
+    problems.push("OPERATOR_DATABASE_URL must use a role of its own, not the application's");
+  }
   if (c.CHUNK_MAX_CHARS < c.CHUNK_TARGET_CHARS) problems.push("CHUNK_MAX_CHARS must be >= CHUNK_TARGET_CHARS");
   if (problems.length) throw new AppError("not_configured", problems.join("; "));
 
