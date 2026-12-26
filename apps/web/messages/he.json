@@ -256,6 +256,8 @@
     "email": "אימייל",
     "password": "סיסמה",
     "passwordHint": "לפחות 10 תווים.",
+    "showPassword": "הצגת הסיסמה",
+    "hidePassword": "הסתרת הסיסמה",
     "newPassword": "סיסמה חדשה",
     "signIn": "כניסה",
     "signingIn": "מתחברים",

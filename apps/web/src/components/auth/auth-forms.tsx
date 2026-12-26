@@ -8,6 +8,7 @@ import { storeOrganizationId } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { PasswordField } from "@/components/ui/password-field";
 
 type FieldName = "name" | "email" | "password";
 type Errors = Partial<Record<FieldName, string>>;
@@ -191,10 +192,9 @@ export function SignInForm() {
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         <FormAlert>{alert}</FormAlert>
         <Field id="sign-in-email" name="email" type="email" label={t("email")} autoComplete="username" ltr error={errors.email} required />
-        <Field
+        <PasswordField
           id="sign-in-password"
           name="password"
-          type="password"
           label={t("password")}
           autoComplete="current-password"
           error={errors.password}
@@ -347,10 +347,9 @@ export function SignUpForm() {
         <FormAlert>{alert}</FormAlert>
         <Field id="sign-up-name" name="name" label={t("name")} autoComplete="name" maxLength={120} error={errors.name} required />
         <Field id="sign-up-email" name="email" type="email" label={t("email")} autoComplete="username" ltr error={errors.email} required />
-        <Field
+        <PasswordField
           id="sign-up-password"
           name="password"
-          type="password"
           label={t("password")}
           autoComplete="new-password"
           hint={t("passwordHint")}
@@ -469,10 +468,9 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
     <FormShell title={t("resetTitle")} body={t("resetBody")}>
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         <FormAlert>{alert}</FormAlert>
-        <Field
+        <PasswordField
           id="reset-password"
           name="password"
-          type="password"
           label={t("newPassword")}
           autoComplete="new-password"
           hint={t("passwordHint")}
@@ -650,10 +648,9 @@ export function AcceptInvitation({ token }: { token: string | null }) {
         <FormAlert>{alert}</FormAlert>
         <Field id="invite-email" name="email" type="email" label={t("email")} value={info.email} readOnly ltr hint={ti("emailHint")} />
         <Field id="invite-name" name="name" label={t("name")} autoComplete="name" error={errors.name} required />
-        <Field
+        <PasswordField
           id="invite-password"
           name="password"
-          type="password"
           label={t("password")}
           autoComplete="new-password"
           hint={t("passwordHint")}

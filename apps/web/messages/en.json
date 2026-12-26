@@ -256,6 +256,8 @@
     "email": "Email",
     "password": "Password",
     "passwordHint": "At least 10 characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "newPassword": "New password",
     "signIn": "Sign in",
     "signingIn": "Signing in",
