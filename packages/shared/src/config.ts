@@ -115,6 +115,8 @@ const schema = z.object({
   // Terms and privacy policy: /terms, /privacy, their links, and the acceptance at sign-up. The texts are two files
   // outside the repository, LEGAL_DIR/terms.md and LEGAL_DIR/privacy.md. A new LEGAL_VERSION asks everyone again.
   LEGAL_PAGES: bool,
+  // With LEGAL_PAGES: shows the texts and their links marked as a draft, and asks nobody to accept them.
+  LEGAL_DRAFT: bool,
   LEGAL_DIR: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
   LEGAL_VERSION: z.preprocess((value) => (value === "" ? undefined : value), z.string().regex(/^[\w.-]{1,40}$/).optional()),
   // The worker deletes demo conversations, contact requests, audit events and ended sessions past their time.
@@ -176,6 +178,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   }
   if (c.AUTH_SECRET !== undefined && c.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET must be at least 32 characters");
   if (c.LEGAL_PAGES && !(c.LEGAL_DIR && c.LEGAL_VERSION)) problems.push("LEGAL_DIR and LEGAL_VERSION are required with LEGAL_PAGES");
+  if (c.LEGAL_DRAFT && !c.LEGAL_PAGES) problems.push("LEGAL_DRAFT has no effect without LEGAL_PAGES=true");
   // The policy says how long things are kept, so it cannot be shown while nothing is deleted.
   if (c.LEGAL_PAGES && !c.RETENTION_ENABLED) problems.push("RETENTION_ENABLED=true is required with LEGAL_PAGES");
   if (c.OPERATOR_KEY_SHA256.length > 0 && !c.OPERATOR_DATABASE_URL) problems.push("OPERATOR_DATABASE_URL is required with OPERATOR_KEY_SHA256");

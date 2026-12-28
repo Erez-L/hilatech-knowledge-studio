@@ -8,21 +8,21 @@ import { hasOpenNote } from "@/lib/legal";
 import { getServices } from "./services";
 
 export type LegalKind = "terms" | "privacy";
-export type Legal = { version: string; hash: string; texts: Record<LegalKind, string> };
+export type Legal = { version: string; hash: string; texts: Record<LegalKind, string>; draft: boolean };
 
 // One read per server process: a changed text comes with a new version and a restart.
 let cached: Legal | undefined;
 
 /**
- * The terms and the privacy policy, or null while they are switched off.
+ * The terms and the privacy policy as they are shown, a draft included, or null while they are switched off.
  *
  * The texts are not part of this repository. They are two files on the server, `terms.md` and `privacy.md` in
  * LEGAL_DIR, put there once their wording is approved. With LEGAL_PAGES on and a text missing, empty or still
  * holding a note in square brackets, this throws: sign-up stops and the health check fails, instead of people
  * accepting something that is not there.
  */
-export function getLegal(): Legal | null {
-  const { LEGAL_PAGES, LEGAL_DIR, LEGAL_VERSION } = getConfig();
+export function getLegalPages(): Legal | null {
+  const { LEGAL_PAGES, LEGAL_DIR, LEGAL_VERSION, LEGAL_DRAFT } = getConfig();
   if (!LEGAL_PAGES) return null;
   if (cached) return cached;
   const read = (kind: LegalKind) => {
@@ -41,8 +41,14 @@ export function getLegal(): Legal | null {
   };
   const texts = { terms: read("terms"), privacy: read("privacy") };
   const hash = createHash("sha256").update(JSON.stringify([texts.terms, texts.privacy])).digest("hex");
-  cached = { version: LEGAL_VERSION!, hash, texts };
+  cached = { version: LEGAL_VERSION!, hash, texts, draft: LEGAL_DRAFT };
   return cached;
+}
+
+/** The texts that people are asked to accept: null while they are off, and while they are only a draft. */
+export function getLegal(): Legal | null {
+  const legal = getLegalPages();
+  return legal?.draft ? null : legal;
 }
 
 /** True when the texts are on and this person has not accepted the current version yet. */

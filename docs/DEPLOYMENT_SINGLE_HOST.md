@@ -55,6 +55,8 @@ Only after the wording is approved:
 
 After a change in the texts, give a new `LEGAL_VERSION`: everyone is asked again.
 
+**A draft, before the approval:** the same steps with one more line, `LEGAL_DRAFT=true`, and a `LEGAL_VERSION` that ends in `-draft`. The pages, the links and the note under the contact form are shown, each page says that it is a draft that needs professional review, and nobody is asked to accept anything. The deletion by age still has to be on, because the text states the periods. After the approval, replace the texts, give a new version and take the line out.
+
 `RETENTION_ENABLED=true` starts the deletion by age (`DATABASE_SCHEMA.md` section 6.2), and can also be used without the texts. Take a backup first: the first run also deletes everything that is already past its time, and it cannot be undone.
 
 ## Two things that are easy to get wrong

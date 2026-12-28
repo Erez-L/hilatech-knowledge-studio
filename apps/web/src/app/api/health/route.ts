@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkHealth, type HealthReport } from "@hilatech-ks/core";
-import { getLegal } from "@/server/legal";
+import { getLegalPages } from "@/server/legal";
 import { backendConfigured, getServices } from "@/server/services";
 
 export const runtime = "nodejs";
@@ -26,7 +26,7 @@ export async function GET() {
   } else {
     try {
       const { config, database, pingRedis } = getServices();
-      report = await checkHealth({ database: () => database.pool.query("select 1"), redis: pingRedis, ...(config.LEGAL_PAGES ? { legal: async () => getLegal() } : {}) });
+      report = await checkHealth({ database: () => database.pool.query("select 1"), redis: pingRedis, ...(config.LEGAL_PAGES ? { legal: async () => getLegalPages() } : {}) });
     } catch {
       report = { status: "unavailable", checks: { configuration: "failed" } };
     }

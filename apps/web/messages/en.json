@@ -168,6 +168,7 @@
   "legal": {
     "terms": "Terms of use",
     "privacy": "Privacy policy",
+    "draftNotice": "This is a draft that needs professional review. It is not approved and not in force yet.",
     "hebrewOnly": "This document is available in Hebrew only for now. The Hebrew text is the binding one.",
     "consent": "I have read the <terms>terms of use</terms> and the <privacy>privacy policy</privacy>, and I accept them.",
     "required": "To continue, tick the box to accept the terms and the privacy policy.",
