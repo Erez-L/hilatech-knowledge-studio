@@ -2,16 +2,15 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 
 /**
- * Brand mark: a document page with one line highlighted — the product's whole
- * idea in a glyph. Never mirrored in RTL (it is a brand graphic).
+ * Brand mark: HilaTech's "h", the same drawing on all HilaTech sites, in this product's
+ * colours. Never mirrored in RTL (it is a brand graphic).
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 28 28" className={cn("size-7 shrink-0", className)} aria-hidden>
-      <rect x="4.5" y="2.5" width="19" height="23" rx="2.5" fill="var(--logo-page)" />
-      <rect x="8" y="8" width="12" height="1.75" rx="0.875" fill="#ffffff" opacity="0.55" />
-      <rect x="6.5" y="12" width="15" height="4" rx="1" fill="var(--lime-400)" />
-      <rect x="8" y="18.25" width="8" height="1.75" rx="0.875" fill="#ffffff" opacity="0.55" />
+    <svg viewBox="0 0 32 32" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={cn("size-7 shrink-0", className)} aria-hidden>
+      <rect width="32" height="32" rx="8" fill="var(--logo-page)" />
+      <path d="M10 24V8.5M10 16.5c1.6-2 3.6-3 5.6-3 3 0 5.4 2 5.4 5.4V24" stroke="#ffffff" />
+      <path d="M17 8.5h2.5M22 8.5h1.5" stroke="var(--lime-400)" />
     </svg>
   );
 }
