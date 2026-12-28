@@ -657,8 +657,9 @@ input::-ms-reveal {
   to { transform: translate(6rem, -6rem) scale(1.25); }
 }
 
-/* Hero entrance and the slow float of its illustration */
-[data-motion] .hero-rise > * {
+/* Hero entrance and the slow float of its illustration. The headline is left out: it is
+   painted with the page, and an entrance would hide it again once the scripts have loaded. */
+[data-motion] .hero-rise > * + * {
   animation: hero-rise 900ms var(--ease-out) both;
 }
 [data-motion] .hero-rise > *:nth-child(2) { animation-delay: 120ms; }
