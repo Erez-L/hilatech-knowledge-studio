@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { Logo } from "@/components/shared/logo";
+import { MAIN_SITE_URL } from "@/lib/main-site";
 
 /** `standalone`: see MarketingHeader. */
 export function MarketingFooter({ standalone = false }: { standalone?: boolean }) {
@@ -41,6 +42,11 @@ export function MarketingFooter({ standalone = false }: { standalone?: boolean }
                 <Link href="/help" className="text-on-stage-muted transition-colors hover:text-on-stage">
                   {nav("help")}
                 </Link>
+              </li>
+              <li>
+                <a href={MAIN_SITE_URL} className="text-on-stage-muted transition-colors hover:text-on-stage">
+                  {t("mainSite")}
+                </a>
               </li>
               <LegalLinks className="text-on-stage-muted transition-colors hover:text-on-stage" />
             </ul>
