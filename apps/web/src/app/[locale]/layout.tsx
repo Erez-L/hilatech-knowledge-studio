@@ -21,7 +21,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
   // Named here because an `openGraph` object replaces the image that the file in `app/` would add.
-  const shareImage = { url: "/opengraph-image.png", width: 1200, height: 630, alt: t("title") };
+  const shareImage = { url: locale === "he" ? "/media/share-he.png" : "/opengraph-image.png", width: 1200, height: 630, alt: t("title") };
   return {
     // The public address comes from the running server's configuration. Link previews need
     // absolute image addresses, and without this they would point at localhost.
