@@ -40,17 +40,17 @@ const HEBREW_PDF_EXPECTATIONS: [string, number, string][] = [
   ["customer-support-handbook", 7, "7. יעדי זמן תגובה"],
   ["customer-support-handbook", 7, "פניות בעדיפות 1 מקבלות תגובה ראשונה בתוך 30 דקות בשעות הפעילות, ועדכון סטטוס בכל שעה עד שהתקלה נפתרת."],
   ["customer-support-handbook", 8, "פנייה בעדיפות 2 שפתוחה יותר מ-3 ימי עסקים מוסלמת לראש הצוות."],
-  ["customer-support-handbook", 11, "נציגי תמיכה רשאים לאשר בעצמם החזרים כספיים של עד $400. החזרים גדולים יותר דורשים אישור של ראש צוות לפני שמודיעים ללקוח."],
-  ["customer-support-handbook", 11, "החזרים מעל $2,000 דורשים גם אישור של מנהל הכספים."],
+  ["customer-support-handbook", 11, "נציגי תמיכה רשאים לאשר בעצמם החזרים כספיים של עד 400 ש\"ח. החזרים גדולים יותר דורשים אישור של ראש צוות לפני שמודיעים ללקוח."],
+  ["customer-support-handbook", 11, "החזרים מעל 2,000 ש\"ח דורשים גם אישור של מנהל הכספים."],
   ["refund-and-cancellation-policy", 3, "תוכניות שנתיות משולמות מראש ל-12 חודשים."],
   ["refund-and-cancellation-policy", 3, "תוכנית שנתית זכאית להחזר מלא בתוך 30 יום ממועד הרכישה. אחרי 30 יום, החודשים שלא נוצלו מוחזרים באופן יחסי, בניכוי דמי ביטול מוקדם של 10%."],
   ["product-and-service-catalog", 3, "3. Payroll Basic"],
-  ["product-and-service-catalog", 4, "Bookkeeping Essentials כוללת עד 150 תנועות בחודש, התאמת בנקים חודשית וסיכום כספי רבעוני, במחיר של $290 לחודש."],
-  ["product-and-service-catalog", 5, "Bookkeeping Growth כוללת עד 600 תנועות בחודש, מוסיפה רואה חשבון קבוע ודוחות ניהוליים חודשיים, ועולה $640 לחודש."],
+  ["product-and-service-catalog", 4, "Bookkeeping Essentials כוללת עד 150 תנועות בחודש, התאמת בנקים חודשית וסיכום כספי רבעוני, במחיר של 290 ש\"ח לחודש."],
+  ["product-and-service-catalog", 5, "Bookkeeping Growth כוללת עד 600 תנועות בחודש, מוסיפה רואה חשבון קבוע ודוחות ניהוליים חודשיים, ועולה 640 ש\"ח לחודש."],
   // The table is written column by column: each plan name is followed by its own values.
   ["product-and-service-catalog", 6, "מחיר חודשי היקף כלול דוחות רואה חשבון קבוע"],
-  ["product-and-service-catalog", 6, "Bookkeeping Essentials $290 150 תנועות סיכום רבעוני לא"],
-  ["product-and-service-catalog", 6, "Bookkeeping Growth $640 600 תנועות דוחות ניהוליים חודשיים כן"],
+  ["product-and-service-catalog", 6, "Bookkeeping Essentials 290 ש\"ח 150 תנועות סיכום רבעוני לא"],
+  ["product-and-service-catalog", 6, "Bookkeeping Growth 640 ש\"ח 600 תנועות דוחות ניהוליים חודשיים כן"],
 ];
 
 /** The phrases the test suites rely on, at the places they rely on. */

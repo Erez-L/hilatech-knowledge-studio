@@ -137,7 +137,7 @@ export const passages: Passage[] = [
     },
     evidence: {
       en: "Support agents may approve refunds of up to $400 on their own. Larger refunds need approval from a team lead before the customer is told.",
-      he: "נציגי שירות רשאים לאשר בעצמם החזרים של עד ‎$400‎. החזרים גבוהים יותר דורשים אישור ראש צוות לפני שמעדכנים את הלקוח.",
+      he: "נציגי שירות רשאים לאשר בעצמם החזרים של עד 400 ש״ח. החזרים גבוהים יותר דורשים אישור ראש צוות לפני שמעדכנים את הלקוח.",
     },
     after: {
       en: "Every approved refund is logged with the ticket number.",
@@ -227,7 +227,7 @@ export const passages: Passage[] = [
     },
     evidence: {
       en: "Bookkeeping Essentials covers up to 150 transactions a month, monthly bank reconciliation and a quarterly financial summary, for $290 a month.",
-      he: "מסלול Essentials כולל עד 150 תנועות בחודש, התאמת בנקים חודשית וסיכום פיננסי רבעוני, במחיר ‎$290‎ לחודש.",
+      he: "מסלול Essentials כולל עד 150 תנועות בחודש, התאמת בנקים חודשית וסיכום פיננסי רבעוני, במחיר 290 ש״ח לחודש.",
     },
     after: {
       en: "Additional transactions are billed in blocks of 50.",
@@ -245,7 +245,7 @@ export const passages: Passage[] = [
     },
     evidence: {
       en: "Bookkeeping Growth covers up to 600 transactions a month, adds a named accountant and monthly management reports, and costs $640 a month.",
-      he: "מסלול Growth כולל עד 600 תנועות בחודש, מוסיף רואה חשבון קבוע ודוחות ניהוליים חודשיים, ומחירו ‎$640‎ לחודש.",
+      he: "מסלול Growth כולל עד 600 תנועות בחודש, מוסיף רואה חשבון קבוע ודוחות ניהוליים חודשיים, ומחירו 640 ש״ח לחודש.",
     },
     after: {
       en: "Payroll can be added to either plan.",
@@ -282,7 +282,7 @@ export const conversations: SampleConversation[] = [
           type: "list",
           items: [
             ["לאחר 30 יום, החודשים שלא נוצלו מוחזרים באופן יחסי, בניכוי דמי ביטול מוקדם של 10%.", c("refund-annual")],
-            ["נציג שירות רשאי לאשר החזר של עד ‎$400‎. סכום גבוה יותר דורש אישור ראש צוות לפני שמעדכנים את הלקוח.", c("handbook-refund-approval")],
+            ["נציג שירות רשאי לאשר החזר של עד 400 ש״ח. סכום גבוה יותר דורש אישור ראש צוות לפני שמעדכנים את הלקוח.", c("handbook-refund-approval")],
             ["ההחזר מועבר לאמצעי התשלום המקורי בתוך 7 ימי עסקים.", c("refund-annual")],
           ],
         },
@@ -372,7 +372,7 @@ export const conversations: SampleConversation[] = [
             [["תנועות בחודש"], ["עד 150"], ["עד 600"]],
             [["דיווח"], ["סיכום פיננסי רבעוני"], ["דוחות ניהוליים חודשיים"]],
             [["רואה חשבון קבוע"], ["לא מצוין"], ["כלול"]],
-            [["מחיר"], ["‎$290‎ לחודש"], ["‎$640‎ לחודש"]],
+            [["מחיר"], ["290 ש״ח לחודש"], ["640 ש״ח לחודש"]],
           ],
         },
       ],
