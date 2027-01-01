@@ -163,7 +163,8 @@
     "tagline": "Your knowledge. Instant answers. Verified sources.",
     "disclosure": "An independent product by HilaTech. Northstar Business Services, the company in the demo, and its documents are fictional.",
     "navLabel": "Footer",
-    "rights": "© {year} HilaTech"
+    "rights": "© {year} HilaTech",
+    "mainSite": "HilaTech main site"
   },
   "legal": {
     "terms": "Terms of use",

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
+import { MAIN_SITE_URL } from "@/lib/main-site";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { Logo } from "@/components/shared/logo";
 import { ThemeSwitcher } from "@/components/shared/theme-switcher";
@@ -25,6 +26,7 @@ const sections = [
  */
 export function MarketingHeader({ standalone = false }: { standalone?: boolean }) {
   const t = useTranslations("nav");
+  const footer = useTranslations("footer");
   const locale = useLocale();
   const sectionHref = (hash: string) => (standalone ? `/${locale}${hash}` : hash);
   const [scrolled, setScrolled] = useState(false);
@@ -135,6 +137,11 @@ export function MarketingHeader({ standalone = false }: { standalone?: boolean }
                         {t("help")}
                       </Link>
                     </SheetClose>
+                  </li>
+                  <li className="border-b border-border">
+                    <a href={MAIN_SITE_URL} className="flex min-h-14 items-center text-[1.375rem] font-bold tracking-(--tracking-heading)">
+                      {footer("mainSite")}
+                    </a>
                   </li>
                 </ul>
                 <Button asChild size="lg" className="mt-6 w-full">

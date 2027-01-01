@@ -163,7 +163,8 @@
     "tagline": "הידע שלכם. תשובות מיידיות. מקורות מאומתים.",
     "disclosure": "מוצר עצמאי מבית HilaTech. נורת'סטאר שירותים עסקיים, החברה שבהדגמה, והמסמכים שלה בדיוניים.",
     "navLabel": "תחתית העמוד",
-    "rights": "© {year} HilaTech"
+    "rights": "© {year} HilaTech",
+    "mainSite": "לאתר הראשי של HilaTech"
   },
   "legal": {
     "terms": "תנאי שימוש",
