@@ -31,4 +31,11 @@ describe("switches", () => {
     expect(parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "2027-01-10", RETENTION_ENABLED: "true" }).LEGAL_PAGES).toBe(true);
     expect(() => parseConfig({ LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "2027-01-10" })).toThrow(/RETENTION_ENABLED/);
   });
+
+  it("show a draft only together with the pages, and still not without the deletion that the text promises", () => {
+    const pages = { LEGAL_PAGES: "true", LEGAL_DIR: "/srv/legal", LEGAL_VERSION: "2026-12-29-draft", LEGAL_DRAFT: "true" };
+    expect(parseConfig({ ...pages, RETENTION_ENABLED: "true" }).LEGAL_DRAFT).toBe(true);
+    expect(() => parseConfig(pages)).toThrow(/RETENTION_ENABLED/);
+    expect(() => parseConfig({ LEGAL_DRAFT: "true" })).toThrow(/LEGAL_PAGES/);
+  });
 });

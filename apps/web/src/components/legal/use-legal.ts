@@ -17,7 +17,7 @@ const load = () =>
       return null;
     }));
 
-/** The current version of the terms and the privacy policy, or null while they are off or not known yet. */
+/** The version of the terms and the privacy policy that is shown, a draft included, or null while they are off or not known yet. */
 export function useLegalVersion(): string | null {
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
