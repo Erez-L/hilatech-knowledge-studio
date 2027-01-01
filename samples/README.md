@@ -61,5 +61,5 @@ and in every section, and that every source named in `evaluation/questions.json`
 - The comparison table on page 6 of the Hebrew catalog is written column by column (labels first, then
   each plan with its values), while the English table is written row by row. Extracted text therefore
   differs in arrangement between the editions: English reads "Monthly price $180 $290 $640", Hebrew
-  reads "Bookkeeping Growth $640 600 תנועות …". Both are complete.
+  reads "Bookkeeping Growth 640 ש"ח 600 תנועות …". Both are complete.
 - The fonts are DejaVu Sans, embedded as subsets.
