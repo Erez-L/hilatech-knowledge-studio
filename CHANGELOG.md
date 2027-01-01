@@ -2,7 +2,7 @@
 
 Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 
-## Unreleased
+## 1.2.0 - 2027-01-01
 
 ### Added
 
@@ -11,6 +11,18 @@ Notable changes to HilaTech Knowledge Studio. Versions follow the release tags.
 - Deleting your own account, on a new Account screen opened from the bottom of the side panel. The screen lists what will be deleted, asks for the password and confirms once more. It deletes the account, its sessions and its conversations, and every organization that has no other member, with its documents and stored files. An organization with other people stays, with its documents; its only owner has to hand over the ownership or remove the others first.
 - Terms of use and privacy policy, switched off: `/terms` and `/privacy`, links in the footer and on the sign-in pages, a note under the contact form, a box at sign-up and on an invitation, and one question to accounts that have not accepted the current version. Who accepted which version and when is recorded. The texts are not in this repository; a server without them cannot switch this on.
 - Deletion by age, switched off: with `RETENTION_ENABLED=true` the worker deletes conversations of the public demo after 30 days, contact requests after 12 months, and audit events and ended sessions after 24 months.
+- `LEGAL_DRAFT=true` shows the terms and the privacy policy marked as a draft that needs professional review; nobody is asked to accept a draft. Off by default.
+- A link to HilaTech's main site in the footer and in the phone menu.
+
+### Changed
+
+- The logo and the site icons show HilaTech's "h".
+- The Hebrew sample documents and home page give amounts in shekels. A demo that was seeded earlier keeps its old Hebrew files.
+- The share image is in the language of the page.
+
+### Fixed
+
+- The home page headline no longer fades out and in while the page loads.
 
 ## 1.1.1 - 2026-12-22
 
